@@ -5,7 +5,7 @@ import hashlib
 import numpy as np
 import pytest
 
-from docqa import config, llm
+from docqa import config, llm, rerank
 from docqa.pipeline import Index
 from docqa.search import tokenize
 
@@ -34,5 +34,7 @@ def app_env(tmp_path, monkeypatch):
 
     monkeypatch.setattr(llm, "embed", fake_embed)
     monkeypatch.setattr(llm, "chat_json", fake_chat)
+    rerank.reset_cache()
+    monkeypatch.setattr(rerank, "is_available", lambda: False)
     Index._cache = None
     return state

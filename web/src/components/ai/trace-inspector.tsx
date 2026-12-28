@@ -25,9 +25,15 @@ import type { SourcePassage, TraceInspectorProps } from "@/types/api";
 
 const TIMING_LABELS: Record<string, { label: string; colorClass: string }> = {
   search: { label: "檢索", colorClass: "bg-teal-600 dark:bg-teal-400" },
+  retrieval: { label: "混合檢索", colorClass: "bg-teal-600 dark:bg-teal-400" },
+  rerank: { label: "精排", colorClass: "bg-indigo-600 dark:bg-indigo-400" },
   version: { label: "版本比對", colorClass: "bg-sky-600 dark:bg-sky-400" },
+  versions: { label: "版本比對", colorClass: "bg-sky-600 dark:bg-sky-400" },
+  conflict: { label: "矛盾比對", colorClass: "bg-orange-600 dark:bg-orange-400" },
   write: { label: "模型作答", colorClass: "bg-amber-600 dark:bg-amber-400" },
+  generation: { label: "模型作答", colorClass: "bg-amber-600 dark:bg-amber-400" },
   check: { label: "引用核對", colorClass: "bg-emerald-600 dark:bg-emerald-400" },
+  verify: { label: "引用核對", colorClass: "bg-emerald-600 dark:bg-emerald-400" },
   total: { label: "總耗時", colorClass: "bg-slate-600 dark:bg-slate-400" },
 };
 
@@ -62,6 +68,11 @@ export function TraceInspector({
     const withRank = sources.filter((s) => s.rank !== null);
     return withRank.length > 0 ? withRank : sources;
   }, [sources]);
+
+  const hasRerank = React.useMemo(
+    () => rankedSources.some((s) => typeof s.rank?.rerank_rank === "number"),
+    [rankedSources],
+  );
 
   const timingEntries = React.useMemo(() => {
     const entries = Object.entries(timing).filter(
@@ -121,6 +132,23 @@ export function TraceInspector({
           </div>
         )}
 
+        {/* 0.5 Cross-Encoder 精排階段說明 */}
+        {trace.rerank && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 dark:border-indigo-800/60 dark:bg-indigo-950/40 dark:text-indigo-100">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                Cross-Encoder 精排
+              </span>
+              <span className="font-medium">{trace.rerank}</span>
+            </div>
+            {typeof timing.rerank === "number" && (
+              <span className="font-mono text-[11px] text-indigo-700 dark:text-indigo-300 tabular-nums">
+                {timing.rerank} ms
+              </span>
+            )}
+          </div>
+        )}
+
         {/* 1. 查詢字串與檢索範圍 */}
         <div className="grid grid-cols-1 gap-2 rounded-lg bg-muted/40 p-3 text-xs sm:grid-cols-3">
           <div className="sm:col-span-2">
@@ -163,6 +191,9 @@ export function TraceInspector({
                     <th className="px-2.5 py-2 font-medium text-right">向量名次 / 分數</th>
                     <th className="px-2.5 py-2 font-medium text-right">BM25 名次</th>
                     <th className="px-2.5 py-2 font-medium text-right">RRF</th>
+                    {hasRerank && (
+                      <th className="px-2.5 py-2 font-medium text-right">精排名次 / 分數</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border bg-card">
@@ -205,6 +236,17 @@ export function TraceInspector({
                       <td className="px-2.5 py-1.5 text-right font-mono font-medium text-primary">
                         {s.rank ? s.rank.rrf.toFixed(4) : "—"}
                       </td>
+                      {hasRerank && (
+                        <td className="px-2.5 py-1.5 text-right font-mono text-indigo-700 dark:text-indigo-300">
+                          {typeof s.rank?.rerank_rank === "number"
+                            ? `#${s.rank.rerank_rank}${
+                                typeof s.rank.rerank_score === "number"
+                                  ? ` (${s.rank.rerank_score.toFixed(4)})`
+                                  : ""
+                              }`
+                            : "—"}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
