@@ -46,6 +46,7 @@ ALLOWED_EXT = {".pdf", ".txt", ".md"}
 CHUNK_CHARS = 1000  # 一段最多幾個字（起點值，沿用先前課程小組專案的經驗，再用本案評測確認）
 CHUNK_OVERLAP = 100  # 過長的章節切開時，下一段重複前一句（不超過這個字數）
 TOP_K = 8  # 交給模型的段落數
+SECOND_HOP = 3  # 編號類問題的第二輪檢索最多多帶幾段
 VECTOR_KEEP = 3  # 向量前幾名一定保留：換句話說的問法字面完全沒重疊，只靠 RRF 會被擠掉
 RRF_K = 60  # RRF 常數，沿用原論文的 60
 MIN_VECTOR_SCORE = 0.50  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得

@@ -84,6 +84,21 @@ def hybrid(query_vector: np.ndarray, keyword: np.ndarray, vectors: np.ndarray, t
     return chosen
 
 
+IDENTIFIER = re.compile(r"(?<![A-Za-z0-9])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+(?![A-Za-z0-9])")
+
+
+def second_hop_query(question: str, texts: list[str]) -> str:
+    """問題裡有料號、文號這類編號時：把第一輪找到、提到該編號的那幾行併入問題再查一次。
+
+    例如先查到「某料號屬於三級」，第二輪才找得到「三級的時限」。
+    """
+    codes = [c.lower() for c in IDENTIFIER.findall(question) if len(c) >= 5]
+    lines = [line for t in texts for line in t.split("\n") if any(c in line.lower() for c in codes)]
+    if not lines:
+        return ""
+    return IDENTIFIER.sub(" ", question + " " + " ".join(dict.fromkeys(lines))[:300])
+
+
 def sub_questions(question: str) -> list[str]:
     """一句話問兩件事時拆開檢索，避免其中一件佔掉所有名額。"""
     parts = [p.strip() for p in re.split(r"[？?；;]|另外|還有", question)]

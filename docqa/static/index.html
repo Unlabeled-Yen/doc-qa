@@ -253,7 +253,7 @@ function highlighted(text, marks) {
 
 function sourceView(s) {
   const page = s.page ? `第 ${s.page}${s.page_end > s.page ? "–" + s.page_end : ""} 頁` : "無頁碼";
-  const roles = {retrieved: `檢索第 ${s.n} 名`, amendment: "因公告修改關係加入", old_version: "舊版對照", conflict: "矛盾對照"};
+  const roles = {retrieved: `檢索第 ${s.n} 名`, amendment: "因公告修改關係加入", old_version: "舊版對照", conflict: "矛盾對照", second_hop: "依編號再查一次找到"};
   return el("div", {class: "source", id: `source-${s.n}`},
     el("strong", {}, `[${s.n}] ${s.filename}`),
     el("div", {class: "muted"}, [page, s.heading, roles[s.role]].filter(Boolean).join("｜")),

@@ -2,8 +2,9 @@
 
 import numpy as np
 
+from docqa.conflict import _differs
 from docqa.meta import extract, title_key
-from docqa.search import BM25, hybrid, sub_questions, tokenize
+from docqa.search import BM25, hybrid, second_hop_query, sub_questions, tokenize
 from docqa.textnorm import facts
 from docqa.verify import check
 from docqa.versions import diff, resolve
@@ -121,3 +122,14 @@ def test_vector_top_hits_survive_rrf():
 def test_two_questions_are_split():
     assert len(sub_questions("新人什麼時候受訓？筆電幾年可以換？")) == 2
     assert sub_questions("筆電幾年可以換？") == []
+
+
+def test_frequency_words_count_as_difference():
+    assert _differs("每次上線前都要測試一次。", "每週一早上測試一次。")
+    assert not _differs("每週一測試一次。", "每週一早上測試。")
+
+
+def test_second_hop_uses_lines_mentioning_the_code():
+    query = second_hop_query("AB-1234-C 可以放多久？", ["AB-1234-C 屬於三級\n其他內容", "無關"])
+    assert "三級" in query and "其他內容" not in query
+    assert second_hop_query("可以放多久？", ["AB-1234-C 屬於三級"]) == ""

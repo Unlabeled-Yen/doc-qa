@@ -235,7 +235,7 @@ def unordered_conflicts(index: Index, passages: list[dict]) -> list[tuple]:
     """同名但分不出新舊的文件：數值不同就並列。"""
     found = []
     for group in index.state["unordered"]:
-        for passage in [p for p in passages if p["doc_id"] in group and p["role"] == "retrieved"]:
+        for passage in [p for p in passages if p["doc_id"] in group and p["role"] in ("retrieved", "second_hop")]:
             for other in group:
                 if other == passage["doc_id"]:
                     continue
@@ -317,10 +317,17 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     for n, hit in enumerate(ranked, start=1):
         rank = {k: hit[k] for k in ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score")}
         passages.append(index.source(active[hit["index"]], n, "retrieved", rank))
+    follow_up = search.second_hop_query(standalone, [p["text"] for p in passages])
+    if follow_up:
+        hop = search.hybrid(llm.embed([follow_up])[0], index.bm25.scores(follow_up), vectors)
+        found = {p["index"] for p in passages}
+        for hit in [h for h in hop if active[h["index"]] not in found][: config.SECOND_HOP]:
+            passages.append(index.source(active[hit["index"]], len(passages) + 1, "second_hop"))
+        trace["checks"].append("問題含編號：用第一輪找到的內容再檢索一次")
     result["sources"] = passages
     lap("retrieval")
 
-    top_score = max(p["rank"]["vector_score"] for p in passages)
+    top_score = max(p["rank"]["vector_score"] for p in passages if p["rank"])
     result["top_score"] = top_score
     if top_score < config.MIN_VECTOR_SCORE:
         trace["checks"].append(f"最高相似度 {top_score:.3f} 低於門檻 {config.MIN_VECTOR_SCORE}，未呼叫模型")
@@ -333,7 +340,7 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     lap("versions")
     related = {frozenset((a["source"], a["target"])) for a in state["amendments"]}
     related |= {frozenset((a["source"], a["via"])) for a in state["amendments"] if "via" in a}
-    pool = [p for p in passages if p["role"] == "retrieved"][:5]
+    pool = [p for p in passages if p["role"] in ("retrieved", "second_hop")]
     conflicts = unordered_conflicts(index, passages)
     confirmed, used = conflict.judge(standalone, conflict.candidates(pool, query_vector, related))
     count(used)
