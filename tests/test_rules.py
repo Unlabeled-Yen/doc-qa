@@ -82,6 +82,26 @@ def test_older_announcement_cannot_amend_newer_rule():
     assert resolve([newer, NOTICE], texts, today="2026-06-01")["amendments"] == []
 
 
+def test_title_only_amendment_binds_to_newest_version_when_v1_and_v2_coexist():
+    v1 = doc(1, "館際互借辦法", version="1.0", effective_date="2025-01-01")
+    v2 = doc(2, "館際互借辦法", version="2.0", effective_date="2026-01-01")
+    amend = doc(3, "修正《館際互借辦法》收費標準", announce_date="2026-03-01")
+    texts = {3: "修正《館際互借辦法》第三條，每件改收 120 元。"}
+    state = resolve([v1, v2, amend], texts, today="2026-06-01")
+    assert state["superseded"] == {1: 2}
+    assert [(a["source"], a["target"], a["clauses"]) for a in state["amendments"]] == [(3, 2, [3])]
+
+    # 介於 v1 與 v2 之間的舊公告不應套到較新的 v2
+    old_amend = doc(4, "修正《館際互借辦法》", announce_date="2025-06-01")
+    state2 = resolve([v1, v2, old_amend], {4: "修正《館際互借辦法》第三條。"}, today="2026-06-01")
+    assert state2["amendments"] == []
+
+    # 以標題廢止時，新舊兩版一併廢止，不會退回舊版
+    revoke = doc(5, "廢止《館際互借辦法》公告", announce_date="2026-04-01")
+    state3 = resolve([v1, v2, revoke], {5: "即日起廢止《館際互借辦法》。"}, today="2026-06-01")
+    assert state3["revoked"] == {1: 5, 2: 5}
+
+
 def test_diff_reports_only_changed_sentences():
     changes = diff("上限1800元。超過部分自付。", "上限2200元。超過部分自付。")
     assert changes == [{"old": "上限1800元。", "new": "上限2200元。"}]

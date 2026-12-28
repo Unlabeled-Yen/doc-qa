@@ -4,7 +4,7 @@
 
 - **硬體與系統**：macOS（Darwin arm64、Apple Silicon、16GB 記憶體）
 - **模型**：本機 Ollama `qwen3.5:4b`（生成，關閉 thinking）＋ `bge-m3`（1024 維向量）
-- **自動化檢查**：`uv run pytest` 46 / 46 通過（不依賴 Ollama）、`uv run ruff check .` 零警告
+- **自動化檢查**：`uv run pytest` 47 / 47 通過（不依賴 Ollama）、`uv run ruff check .` 零警告
 - **兩套獨立知識庫評測**（評測題與預期先寫好並單獨 commit，原始結果存於 `eval/results/`）：
   - **岳澄感測（24 題，製造現場文件）**：**23 / 24 通過**（中位數 9.2 秒，最慢 20.9 秒）
   - **青嶼精密（26 題，行政規章文件）**：**23 / 26 通過**（中位數 9.4 秒，最慢 21.2 秒）

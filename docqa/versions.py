@@ -66,15 +66,22 @@ def relations(docs: list[dict], texts: dict[int, str]) -> list[dict]:
         if not mentioned:
             continue
         is_notice = bool(NOTICE.search(source["title"]))
+        groups: dict[str, list[dict]] = {}
+        for target in mentioned:
+            groups.setdefault(keys[target["id"]], []).append(target)
         hits: dict[int, list[str]] = {}
         for sentence in split_sentences(body):
             compact = _compact(sentence)
-            # 「更正〈修正差旅辦法公告〉」指的是那則公告，不是差旅辦法，所以比到就從句子拿掉
-            for target in mentioned:
-                key, number = keys[target["id"]], target["doc_no"]
-                if key in compact or (number and number in sentence):
+            # 「更正〈修正差旅辦法公告〉」指的是那則公告，不是差旅辦法，所以比到就從句子拿掉；
+            # 同一個 title_key 的新舊版本要整組先比完再拿掉，否則只比到舊版、新版會被漏掉。
+            for key, targets in groups.items():
+                matched_key = key in compact
+                for target in targets:
+                    number = target["doc_no"]
+                    if matched_key or (number and number in sentence):
+                        hits.setdefault(target["id"], []).append(sentence)
+                if matched_key:
                     compact = compact.replace(key, "")
-                    hits.setdefault(target["id"], []).append(sentence)
         for target_id, sentences in hits.items():
             target = by_id[target_id]
             # 只有公告類文件，或明確用書名號引用時，才算修改關係；提案與討論不算決議
