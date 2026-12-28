@@ -1,0 +1,82 @@
+"""模型呼叫：向量（embedding）與生成（LLM）兩件事。
+
+為什麼獨立成一個檔：換模型或改接雲端服務時，其他步驟都不用改。
+預設走本機 Ollama；LLM_PROVIDER=openai 時改走 OpenAI 相容介面。
+"""
+
+import json
+
+import httpx
+import numpy as np
+
+from . import config
+
+
+class LLMError(RuntimeError):
+    """模型服務連不上或回傳格式不對；訊息會直接顯示給使用者。"""
+
+
+def _post(url: str, body: dict, headers: dict | None = None) -> dict:
+    try:
+        response = httpx.post(url, json=body, headers=headers, timeout=180)
+        response.raise_for_status()
+        return response.json()
+    except httpx.ConnectError as exc:
+        raise LLMError("連不上模型服務，請確認 Ollama 已啟動（ollama serve）。") from exc
+    except httpx.TimeoutException as exc:
+        raise LLMError("模型回應超過 180 秒，請稍後再試。") from exc
+    except httpx.HTTPStatusError as exc:
+        code = exc.response.status_code
+        hint = "請確認模型已下載（ollama pull）。" if code == 404 else ""
+        raise LLMError(f"模型服務回傳錯誤 {code}。{hint}") from exc
+
+
+def embed(texts: list[str]) -> np.ndarray:
+    """把文字變成單位長度的向量，之後用內積就是 cosine 相似度。"""
+    if not texts:
+        return np.zeros((0, 1), dtype=np.float32)
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), 32):
+        body = {"model": config.EMBED_MODEL, "input": texts[start : start + 32], "keep_alive": "30m"}
+        vectors += _post(f"{config.OLLAMA_URL}/api/embed", body)["embeddings"]
+    matrix = np.array(vectors, dtype=np.float32)
+    return matrix / np.clip(np.linalg.norm(matrix, axis=1, keepdims=True), 1e-9, None)
+
+
+def chat_json(system: str, user: str, schema: dict) -> tuple[dict, dict]:
+    """要求模型照 JSON schema 回答。回傳（內容, token 用量）。"""
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    if config.LLM_PROVIDER == "openai":
+        messages[0]["content"] += "\n只輸出 JSON，格式：" + json.dumps(schema, ensure_ascii=False)
+        data = _post(
+            f"{config.OPENAI_BASE_URL}/chat/completions",
+            {
+                "model": config.LLM_MODEL,
+                "messages": messages,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+            },
+            {"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
+        )
+        content = data["choices"][0]["message"]["content"]
+        usage = data.get("usage") or {}
+        tokens = {"input": usage.get("prompt_tokens", 0), "output": usage.get("completion_tokens", 0)}
+    else:
+        data = _post(
+            f"{config.OLLAMA_URL}/api/chat",
+            {
+                "model": config.LLM_MODEL,
+                "messages": messages,
+                "stream": False,
+                "think": False,  # 開啟 thinking 實測要多花一分鐘以上
+                "format": schema,
+                "keep_alive": "30m",
+                "options": {"temperature": 0, "seed": 7, "num_ctx": 8192, "num_predict": 900},
+            },
+        )
+        content = data["message"]["content"]
+        tokens = {"input": data.get("prompt_eval_count", 0), "output": data.get("eval_count", 0)}
+    try:
+        return json.loads(content), tokens
+    except json.JSONDecodeError as exc:
+        raise LLMError("模型回傳的格式不完整，請換個問法或再試一次。") from exc

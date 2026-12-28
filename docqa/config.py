@@ -1,0 +1,43 @@
+"""設定：所有可調的值集中在這裡。
+
+為什麼：換模型、改門檻時只改一個地方；金鑰只從環境變數或 .env 讀，不寫進程式。
+"""
+
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_dotenv() -> None:
+    path = ROOT / ".env"
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.split("#")[0].strip())
+
+
+_load_dotenv()
+
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "").rstrip("/")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
+
+DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / "var" / "docqa.sqlite")))
+
+MAX_FILE_MB = 10
+MAX_PAGES = 100
+ALLOWED_EXT = {".pdf", ".txt", ".md"}
+
+CHUNK_CHARS = 1000  # 一段最多幾個字（起點值，沿用先前課程小組專案的經驗，再用本案評測確認）
+CHUNK_OVERLAP = 100  # 過長的章節切開時，下一段重複前一句（不超過這個字數）
+TOP_K = 5  # 交給模型的段落數
+RRF_K = 60  # RRF 常數，沿用原論文的 60
+MIN_VECTOR_SCORE = 0.40  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得
+PAIR_SIMILARITY = 0.70  # 兩句話相似到可能在講同一件事
