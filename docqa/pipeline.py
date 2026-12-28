@@ -10,7 +10,7 @@ from datetime import date
 
 import numpy as np
 
-from . import answer, config, conflict, llm, present, search, store, verify, wiki
+from . import answer, calculator, config, conflict, llm, present, search, store, verify, wiki
 from .chunk import split_sentences
 from .ingest import index_text
 from .textnorm import facts
@@ -296,7 +296,15 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         "route_mode": route_mode,
     }
     trace |= {"sent_to_model": [], "checks": [route_reason], "rules": []}
-    result = {"sentences": [], "sources": [], "changes": [], "notes": [], "conflicts": [], "missing": ""}
+    result = {
+        "sentences": [],
+        "sources": [],
+        "changes": [],
+        "notes": [],
+        "conflicts": [],
+        "calculations": [],
+        "missing": "",
+    }
     result["searched"] = sorted({index.docs[index.chunks[i]["doc_id"]]["title"] for i in active})
 
     def finish(status: str, **fields) -> dict:
@@ -485,8 +493,19 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
             notes.append(f"另有《{doc['title']}》新版預定 {doc['effective_date']} 生效，目前尚未適用。")
     if len(checked) > len(good):
         notes.append(f"有 {len(checked) - len(good)} 句因找不到來源依據而標示警告，請以原文為準。")
+    calculations: list[dict] = []
+    if not getattr(config, "PURE_RAG", False) and config.CALCULATOR_ENABLED:
+        calculations, calc_used = calculator.compute(standalone, passages, cited_sources=sorted(cited))
+        count(calc_used)
+        lap("calculator")
+        if calculations:
+            trace["checks"].append(f"程式試算：完成 {len(calculations)} 項確定性算術計算（Python AST 驗算通過）")
     yield finish(
-        "version" if changes else "grounded", sentences=checked, changes=changes, notes=list(dict.fromkeys(notes))
+        "version" if changes else "grounded",
+        sentences=checked,
+        changes=changes,
+        notes=list(dict.fromkeys(notes)),
+        calculations=calculations,
     )
 
 

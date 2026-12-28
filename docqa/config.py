@@ -54,3 +54,4 @@ VECTOR_KEEP = 3  # 向量前幾名一定保留：換句話說的問法字面完�
 RRF_K = 60  # RRF 常數，沿用原論文的 60
 MIN_VECTOR_SCORE = 0.50  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得
 PAIR_SIMILARITY = 0.70  # 兩句話相似到可能在講同一件事
+CALCULATOR_ENABLED = os.getenv("CALCULATOR_ENABLED", "true").lower() in ("1", "true", "yes")

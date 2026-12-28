@@ -199,6 +199,25 @@ export interface TraceInfo {
   rules: string[];
 }
 
+export interface CalculationInput {
+  name: string;
+  value: number;
+  from: "question" | "source";
+}
+
+export interface CalculationItem {
+  label: string;
+  expression: string;
+  result: number;
+  formatted: string;
+  unit: string;
+  source_n: number;
+  source_title: string;
+  basis_quote: string;
+  inputs: CalculationInput[];
+  verified: boolean;
+}
+
 export interface AskResult {
   question: string;
   standalone_question: string;
@@ -209,6 +228,7 @@ export interface AskResult {
   changes: VersionChange[];
   notes: string[];
   conflicts: [ConflictSide, ConflictSide][];
+  calculations?: CalculationItem[];
   missing: string;
   searched: string[];
   timeline: TimelineItem[];
@@ -217,6 +237,8 @@ export interface AskResult {
   tokens: { input: number; output: number };
   trace: TraceInfo;
 }
+
+export type AskResponse = AskResult;
 
 export type AskStreamEvent =
   | { type: "progress"; stage: AskStage; message: string }
@@ -315,4 +337,16 @@ export interface SourcesSummaryProps {
   activeSourceN: number | null;
   onSelectSource: (n: number) => void;
   onOpenRightDrawer?: () => void;
+}
+
+export interface CalculatorCardProps {
+  calculations: CalculationItem[];
+  allSources: SourcePassage[];
+  activeSourceN: number | null;
+  onSelectSource: (n: number) => void;
+  onOpenDocViewer?: (
+    docId: number,
+    page?: number | null,
+    highlight?: string
+  ) => void;
 }

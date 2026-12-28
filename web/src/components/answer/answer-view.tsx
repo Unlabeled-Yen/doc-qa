@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CalculatorCard } from "@/components/ai/calculator-card";
 import { InlineCitationGroup } from "@/components/ai/inline-citation";
 import { PromptSuggestion } from "@/components/ai/prompt-suggestion";
 import { SearchProgress } from "@/components/ai/search-progress";
@@ -298,6 +299,16 @@ function VersionResultBody({
           onOpenDocViewer={onOpenDocViewer}
         />
       </div>
+
+      {result.calculations && result.calculations.length > 0 && (
+        <CalculatorCard
+          calculations={result.calculations}
+          allSources={result.sources}
+          activeSourceN={activeSourceN}
+          onSelectSource={onSelectSource}
+          onOpenDocViewer={onOpenDocViewer}
+        />
+      )}
 
       {/* Three-Tab Progressive Disclosure */}
       <Tabs.Root defaultValue="diff" className="space-y-3">
@@ -633,6 +644,16 @@ export function AnswerView({
                     onOpenDocViewer={onOpenDocViewer}
                   />
                 </div>
+                {activeResult.calculations &&
+                  activeResult.calculations.length > 0 && (
+                    <CalculatorCard
+                      calculations={activeResult.calculations}
+                      allSources={activeResult.sources}
+                      activeSourceN={activeSourceN}
+                      onSelectSource={onSelectSource}
+                      onOpenDocViewer={onOpenDocViewer}
+                    />
+                  )}
                 <TraceInspector
                   trace={activeResult.trace}
                   sources={activeResult.sources}

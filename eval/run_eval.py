@@ -44,6 +44,14 @@ def visible(result: dict) -> str:
     parts = [conclusion(result), *result["notes"]]
     parts += [x["text"] for pair in result["conflicts"] for x in pair]
     parts += [f"{i['old']} {i['new']}" for c in result["changes"] for i in c["items"]]
+    for calc in result.get("calculations", []):
+        parts.append(
+            " ".join(
+                str(calc.get(k, ""))
+                for k in ("label", "formatted", "expression", "basis_quote")
+                if calc.get(k)
+            )
+        )
     return " ".join(parts)
 
 
@@ -55,7 +63,11 @@ def judge(item: dict, result: dict) -> list[str]:
     if status not in allowed_statuses:
         expected_labels = "／".join(STATUS_LABEL[s] for s in allowed_statuses)
         reasons.append(f"狀態應為「{expected_labels}」，實際「{STATUS_LABEL[status]}」")
+    calc_summary = " ".join(
+        f"{c.get('label', '')} {c.get('formatted', '')}" for c in result.get("calculations", [])
+    )
     shown, said = plain(visible(result)), plain(conclusion(result))
+    said_with_calc = plain(f"{conclusion(result)} {calc_summary}".strip())
     for i, group in enumerate(item["must_include"]):
         options = [plain(g) for g in group.split("|")]
         if not any(has(o, shown) for o in options):
@@ -63,7 +75,7 @@ def judge(item: dict, result: dict) -> list[str]:
         elif (
             i == 0
             and any(s in ("grounded", "version") for s in allowed_statuses)
-            and not any(has(o, said) for o in options)
+            and not any(has(o, said_with_calc) for o in options)
         ):
             reasons.append(f"結論句沒有講出「{group}」")
     for word in item["must_not_include"]:
@@ -73,6 +85,7 @@ def judge(item: dict, result: dict) -> list[str]:
         cited = {n for s in result["sentences"] for n in s["sources"]}
         cited |= {x["source"] for pair in result["conflicts"] for x in pair}
         cited |= {n for c in result["changes"] for n in c["old_sources"] + c["new_sources"]}
+        cited |= {c["source_n"] for c in result.get("calculations", []) if c.get("source_n")}
         files = {s["filename"] for s in result["sources"] if s["n"] in cited}
         missing = [
             group
@@ -135,6 +148,9 @@ def brief(result: dict) -> str:
         text = "拒答：" + result["missing"]
     else:
         text = conclusion(result)
+        calcs = result.get("calculations", [])
+        if calcs:
+            text += f"｜試算：{calcs[0].get('formatted', '')}"
         items = [i for c in result["changes"] for i in c["items"]]
         if items:
             text += f"（舊：{items[0]['old']}）"

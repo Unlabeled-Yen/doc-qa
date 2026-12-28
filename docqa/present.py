@@ -36,6 +36,11 @@ def add_marks(result: dict) -> None:
         for side, key in (("old_sources", "old"), ("new_sources", "new")):
             for n in change[side]:
                 marks.setdefault(n, set()).update(i[key] for i in change["items"] if i[key] in text_of[n])
+    for calc in result.get("calculations", []):
+        n = calc.get("source_n")
+        quote = calc.get("basis_quote", "")
+        if n in text_of and quote:
+            marks.setdefault(n, set()).add(quote if quote in text_of[n] else best_sentence(quote, text_of[n]))
     for source in result["sources"]:
         source["marks"] = sorted(m for m in marks.get(source["n"], ()) if m)
 
