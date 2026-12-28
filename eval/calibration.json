@@ -1,0 +1,74 @@
+[
+ {
+  "question": "出差坐高鐵可以坐商務車廂嗎？",
+  "relevant": true
+ },
+ {
+  "question": "事假一年最多幾天？",
+  "relevant": true
+ },
+ {
+  "question": "遠距工作要什麼時候提出申請？",
+  "relevant": true
+ },
+ {
+  "question": "螢幕幾年可以換？",
+  "relevant": true
+ },
+ {
+  "question": "訪客車位有幾格？",
+  "relevant": true
+ },
+ {
+  "question": "請假超過十天要誰簽？",
+  "relevant": true
+ },
+ {
+  "question": "密碼最少要幾碼？",
+  "relevant": true
+ },
+ {
+  "question": "預支出差費最多可以拿幾成？",
+  "relevant": true
+ },
+ {
+  "question": "試用期多長？",
+  "relevant": true
+ },
+ {
+  "question": "今天台北天氣如何？",
+  "relevant": false
+ },
+ {
+  "question": "幫我寫一首關於秋天的詩",
+  "relevant": false
+ },
+ {
+  "question": "怎麼煮紅燒肉？",
+  "relevant": false
+ },
+ {
+  "question": "比特幣現在多少錢？",
+  "relevant": false
+ },
+ {
+  "question": "Python 的 list 怎麼排序？",
+  "relevant": false
+ },
+ {
+  "question": "世界上最高的山是哪一座？",
+  "relevant": false
+ },
+ {
+  "question": "推薦幾部好看的電影",
+  "relevant": false
+ },
+ {
+  "question": "公司股票什麼時候除息？",
+  "relevant": false
+ },
+ {
+  "question": "員工餐廳今天的菜色是什麼？",
+  "relevant": false
+ }
+]
