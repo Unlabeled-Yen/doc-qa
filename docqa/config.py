@@ -28,6 +28,9 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "").rstrip("/")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
+LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
+LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "180"))
+PURE_RAG = os.getenv("DOCQA_PURE_RAG", "").lower() in ("1", "true", "yes")
 
 # 知識庫：一個名稱一個 SQLite 檔，彼此完全分開
 KNOWLEDGE_BASES = {
@@ -55,3 +58,7 @@ RRF_K = 60  # RRF 常數，沿用原論文的 60
 MIN_VECTOR_SCORE = 0.50  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得
 PAIR_SIMILARITY = 0.70  # 兩句話相似到可能在講同一件事
 CALCULATOR_ENABLED = os.getenv("CALCULATOR_ENABLED", "true").lower() in ("1", "true", "yes")
+RERANK_ENABLED = os.getenv("RERANK_ENABLED", "true").lower() in ("1", "true", "yes")
+RERANK_MODEL = os.getenv("RERANK_MODEL", "dengcao/Qwen3-Reranker-0.6B:Q8_0")
+RERANK_CANDIDATES = int(os.getenv("RERANK_CANDIDATES", "16"))
+RERANK_TIMEOUT = int(os.getenv("RERANK_TIMEOUT", "30"))

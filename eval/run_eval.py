@@ -206,7 +206,7 @@ def write_report(kb: str, rows: list[dict]) -> None:
     REPORT.write_text(f"{head}{start}\n{markdown(rows)}\n{end}{rest.split(end, 1)[1]}", encoding="utf-8")
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
     parser.add_argument("--kb", choices=[k for k, v in config.KNOWLEDGE_BASES.items() if v[1]], default="yuecheng")
     parser.add_argument("--docs", type=Path, help="改用其他文件資料夾")
@@ -216,9 +216,20 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true", help="搭配 --save，跳過結果檔裡已完成的題目")
     parser.add_argument("--ids", help="只跑指定題號，用逗號分隔（例：V4,C2,X3）；不會覆寫報告")
     parser.add_argument("--reuse-db", action="store_true", help="複製既有 var/<kb>.sqlite 到暫存目錄執行，免重算向量")
-    args = parser.parse_args()
+    parser.add_argument("--model", help="覆寫本次評測使用之推理模型（例如 qwen3:8b）")
+    parser.add_argument("--pure-rag", action="store_true", help="純 RAG 基準模式（關閉 Wiki／Reranker／Calculator）")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
     if args.resume and not args.save:
         parser.error("--resume 需要搭配 --save")
+    if args.model:
+        config.LLM_MODEL = args.model.strip()
+    if args.pure_rag:
+        config.PURE_RAG = True
     _, folder, questions_path = config.KNOWLEDGE_BASES[args.kb]
     questions = json.loads((args.questions or questions_path).read_text(encoding="utf-8"))
     if args.ids:

@@ -17,19 +17,98 @@ class LLMError(RuntimeError):
     """模型服務連不上或回傳格式不對；訊息會直接顯示給使用者。"""
 
 
-def _post(url: str, body: dict, headers: dict | None = None) -> dict:
+def _post(url: str, body: dict, headers: dict | None = None, timeout: int | None = None) -> dict:
+    effective_timeout = config.LLM_TIMEOUT if timeout is None else timeout
     try:
-        response = httpx.post(url, json=body, headers=headers, timeout=180)
+        response = httpx.post(url, json=body, headers=headers, timeout=effective_timeout)
         response.raise_for_status()
         return response.json()
     except httpx.ConnectError as exc:
         raise LLMError("連不上模型服務，請確認 Ollama 已啟動（ollama serve）。") from exc
     except httpx.TimeoutException as exc:
-        raise LLMError("模型回應超過 180 秒，請稍後再試。") from exc
+        raise LLMError(f"模型回應超過 {effective_timeout} 秒，請稍後再試。") from exc
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
         hint = "請確認模型已下載（ollama pull）。" if code == 404 else ""
         raise LLMError(f"模型服務回傳錯誤 {code}。{hint}") from exc
+
+
+def _is_embed_model(name: str, details: dict | None = None) -> bool:
+    low = name.lower()
+    base = low.split(":", 1)[0]
+    embed_base = config.EMBED_MODEL.lower().split(":", 1)[0]
+    if base == embed_base:
+        return True
+    if any(tok in low for tok in ("embed", "bge-", "rerank")):
+        return True
+    family = str((details or {}).get("family") or "").lower()
+    return "bert" in family
+
+
+def _same_model(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    if ":" not in a and b == f"{a}:latest":
+        return True
+    if ":" not in b and a == f"{b}:latest":
+        return True
+    return False
+
+
+def list_ollama_models() -> list[dict]:
+    """查詢本機 Ollama 已下載的非 embedding 模型清單；失敗時回傳目前模型作為備援。"""
+    fallback = [{"name": config.LLM_MODEL, "size_gb": 0.0, "is_embed": False, "active": True}]
+    if config.LLM_PROVIDER != "ollama":
+        return fallback
+    try:
+        response = httpx.get(f"{config.OLLAMA_URL}/api/tags", timeout=2.5)
+        response.raise_for_status()
+        payload = response.json()
+    except Exception:
+        return fallback
+
+    items: list[dict] = []
+    for entry in payload.get("models", []):
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name") or entry.get("model") or "").strip()
+        if not name:
+            continue
+        details = entry.get("details") if isinstance(entry.get("details"), dict) else None
+        if _is_embed_model(name, details):
+            continue
+        size_bytes = entry.get("size") or 0
+        try:
+            size_gb = round(float(size_bytes) / (1024**3), 2)
+        except (TypeError, ValueError):
+            size_gb = 0.0
+        items.append(
+            {
+                "name": name,
+                "size_gb": size_gb,
+                "is_embed": False,
+                "active": _same_model(name, config.LLM_MODEL),
+            }
+        )
+    return items or fallback
+
+
+def unload_model(model_name: str | None = None) -> bool:
+    """呼叫 Ollama keep_alive=0 主動釋放指定模型佔用的記憶體。"""
+    target = (model_name or config.LLM_MODEL).strip()
+    if not target or config.LLM_PROVIDER != "ollama":
+        return False
+    try:
+        response = httpx.post(
+            f"{config.OLLAMA_URL}/api/generate",
+            json={"model": target, "keep_alive": 0},
+            timeout=10.0,
+        )
+        response.raise_for_status()
+        return True
+    except Exception as exc:
+        logging.warning("卸載模型 %s 失敗：%s", target, exc)
+        return False
 
 
 def embed(texts: list[str]) -> np.ndarray:
@@ -85,7 +164,12 @@ def _chat(system: str, user: str, schema: dict, seed: int, temperature: float = 
                 "think": False,  # 開啟 thinking 實測要多花一分鐘以上
                 "format": schema,
                 "keep_alive": "30m",
-                "options": {"temperature": temperature, "seed": seed, "num_ctx": 8192, "num_predict": 900},
+                "options": {
+                    "temperature": temperature,
+                    "seed": seed,
+                    "num_ctx": config.LLM_NUM_CTX,
+                    "num_predict": 900,
+                },
             },
         )
         content = data["message"]["content"]

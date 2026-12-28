@@ -10,7 +10,7 @@ from datetime import date
 
 import numpy as np
 
-from . import answer, calculator, config, conflict, llm, present, search, store, verify, wiki
+from . import answer, calculator, config, conflict, llm, present, rerank, search, store, verify, wiki
 from .chunk import split_sentences
 from .ingest import index_text
 from .textnorm import facts
@@ -257,6 +257,24 @@ def unordered_conflicts(index: Index, passages: list[dict]) -> list[tuple]:
     return found
 
 
+def _format_rerank_trace(meta: dict) -> str:
+    """格式化精排階段的透明追蹤摘要字串。"""
+    model = str(meta.get("model") or config.RERANK_MODEL)
+    short_model = model.split("/")[-1].split(":")[0] or model
+    if meta.get("applied"):
+        return f"精排（{short_model}）：{meta.get('candidates', 0)} 段 → {meta.get('selected', 0)} 段"
+    reason = meta.get("fallback_reason")
+    reason_map = {
+        "pure_rag": "PURE_RAG 模式，維持 RRF 排序",
+        "disabled": "已停用，維持 RRF 排序",
+        "model_unavailable": "模型未下載，維持 RRF 排序",
+        "scoring_failed": "連線失敗或逾時，維持 RRF 排序",
+        "empty_candidates": "無候選段落",
+    }
+    detail = reason_map.get(reason, "維持 RRF 排序")
+    return f"精排略過（{detail}）"
+
+
 def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     """逐步產生進度事件，最後一個事件是結果。介面靠進度事件顯示現在做到哪。"""
     timing: dict[str, int] = {}
@@ -287,7 +305,10 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     index = Index.current()
     state = index.state
     active = index.active_ids
-    route_mode, route_reason = wiki.route(standalone)
+    if config.PURE_RAG:
+        route_mode, route_reason = "rag_only", "純 RAG 模式（已停用上層 Wiki 路由）"
+    else:
+        route_mode, route_reason = wiki.route(standalone)
     trace = {
         "query": standalone,
         "documents": len(index.docs),
@@ -326,24 +347,46 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         return {"type": "result", "result": result}
 
     override_rules: list[str] = []
-    if not active and wiki.WikiIndex.current() is None:
+    if not active and (config.PURE_RAG or wiki.WikiIndex.current() is None):
         yield finish("insufficient", missing="目前沒有任何可查詢的文件，請先匯入。")
         return
     queries = [standalone, *search.sub_questions(standalone)]
     query_vectors = llm.embed(queries)
     query_vector = query_vectors[0]
 
-    # 1. 底層：原件混合檢索（Vector bge-m3 + BM25 + RRF）
+    # 1. 底層：原件混合檢索（Vector bge-m3 + BM25 + RRF）＋獨立精排層
     primary_passages: list[dict] = []
     if active:
         vectors = index.vectors[active]
-        rankings = [
-            search.hybrid(v, index.bm25.scores(q), vectors) for q, v in zip(queries, query_vectors, strict=True)
-        ]
         primary_limit = 5 if route_mode == "erp_wiki" else (7 if route_mode == "hybrid_both" else config.TOP_K)
-        ranked = search.merge(rankings[1:] or rankings, primary_limit)
+        pure_rag = bool(getattr(config, "PURE_RAG", False))
+        rerank_enabled = bool(config.RERANK_ENABLED) and not pure_rag
+        candidate_limit = (
+            max(primary_limit, config.RERANK_CANDIDATES)
+            if rerank_enabled and rerank.is_available()
+            else primary_limit
+        )
+        rankings = [
+            search.hybrid(v, index.bm25.scores(q), vectors, top_k=candidate_limit)
+            for q, v in zip(queries, query_vectors, strict=True)
+        ]
+        raw_candidates = search.merge(rankings[1:] or rankings, candidate_limit)
+        lap("retrieval")
+        active_chunks = [index.chunks[i] for i in active]
+        ranked, rerank_meta = rerank.rerank(
+            standalone,
+            raw_candidates,
+            active_chunks,
+            primary_limit,
+            enabled=rerank_enabled,
+        )
+        lap("rerank")
+        rerank_summary = _format_rerank_trace(rerank_meta)
+        trace["rerank"] = rerank_summary
+        trace["checks"].append(rerank_summary)
+        rank_keys = ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score", "rerank_score", "rerank_rank")
         for n, hit in enumerate(ranked, start=1):
-            rank = {k: hit[k] for k in ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score")}
+            rank = {k: hit[k] for k in rank_keys if k in hit}
             primary_passages.append(index.source(active[hit["index"]], n, "retrieved", rank))
         follow_up = search.second_hop_query(standalone, [p["text"] for p in primary_passages])
         if follow_up:
@@ -354,7 +397,12 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
             trace["checks"].append("問題含編號：用第一輪找到的內容再檢索一次")
 
     # 2. 上層：架構分流檢索（LLM Wiki 主題彙整頁＋ERP 統計摘要頁）＋ Delta Override 裁決
-    wiki_passages, override_rules, backing_doc_ids = wiki.retrieve_wiki(standalone, query_vector, route_mode, index)
+    if config.PURE_RAG:
+        wiki_passages, override_rules, backing_doc_ids = [], [], set()
+    else:
+        wiki_passages, override_rules, backing_doc_ids = wiki.retrieve_wiki(
+            standalone, query_vector, route_mode, index
+        )
     if wiki_passages:
         trace["checks"].append(f"上層 Wiki 命中 {len(wiki_passages)} 段彙整知識頁")
     if override_rules:
