@@ -352,22 +352,6 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     conflicts += confirmed
     lap("conflict")
 
-    yield stage("write", "寫回答")
-    for_model = [p | {"text": p.get("model_text", p["text"])} for p in passages if p["role"] != "old_version"]
-    trace["sent_to_model"] = [p["n"] for p in for_model]
-    reply, used = answer.generate(standalone, for_model)
-    count(used)
-    lap("generation")
-
-    yield stage("check", "核對引用與數字")
-    checked = verify.check(reply.get("sentences", []), passages, standalone)
-    good = verify.usable(checked)
-    answerable = bool(reply.get("answerable")) and bool(good)
-    trace["checks"].append(f"模型判斷：{'可以回答' if reply.get('answerable') else '資料不足'}")
-    trace["checks"].append(f"引用檢查：{len(checked)} 句中有 {len(good)} 句的來源與數值核對得到")
-    trace["checks"].append(f"矛盾比對：確認 {len(conflicts)} 組")
-    lap("verify")
-
     shown = []
     for pa, a, pb, b in conflicts:
         entry = [
@@ -377,8 +361,35 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         if entry not in shown:
             shown.append(entry)
     if shown:
-        yield finish("conflict", conflicts=shown, changes=changes)
+        trace["checks"].append(f"矛盾比對：確認 {len(shown)} 組，直接並列不另生成")
+        conflict_sources = {x["source"] for pair in shown for x in pair}
+        related_changes = [c for c in changes if conflict_sources & set(c["old_sources"] + c["new_sources"])]
+        yield finish("conflict", conflicts=shown, changes=related_changes)
         return
+
+    yield stage("write", "寫回答")
+    for_model = [p | {"text": p.get("model_text", p["text"])} for p in passages if p["role"] != "old_version"]
+    trace["sent_to_model"] = [p["n"] for p in for_model]
+    reply, used = answer.generate(standalone, for_model)
+    count(used)
+    lap("generation")
+
+    yield stage("check", "核對引用與數字")
+    raw_sentences = list(reply.get("sentences", []))
+    checked = verify.check(raw_sentences, passages, standalone)
+    good = verify.usable(checked)
+    direct = str(reply.get("direct_answer", "")).strip()
+    if direct and good and not any(direct in s["text"] for s in good):
+        lead_sources = list(dict.fromkeys(n for s in good for n in s["sources"]))
+        lead = verify.check([{"text": direct, "sources": lead_sources}], passages, standalone)
+        if verify.usable(lead):
+            checked = lead + checked
+            good = lead + good
+    answerable = bool(reply.get("answerable")) and bool(good)
+    trace["checks"].append(f"模型判斷：{'可以回答' if reply.get('answerable') else '資料不足'}")
+    trace["checks"].append(f"引用檢查：{len(checked)} 句中有 {len(good)} 句的來源與數值核對得到")
+    trace["checks"].append("矛盾比對：確認 0 組")
+    lap("verify")
 
     if not answerable:
         missing = str(reply.get("missing", "")).strip()

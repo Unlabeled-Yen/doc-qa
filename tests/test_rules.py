@@ -126,6 +126,7 @@ def test_two_questions_are_split():
 
 def test_frequency_words_count_as_difference():
     assert _differs("每次上線前都要測試一次。", "每週一早上測試一次。")
+    assert _differs("密碼每九十天必須更換一次。", "密碼每一百八十天更換一次即可。")
     assert not _differs("每週一測試一次。", "每週一早上測試。")
 
 

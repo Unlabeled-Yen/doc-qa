@@ -47,18 +47,18 @@ def embed(texts: list[str]) -> np.ndarray:
 def chat_json(system: str, user: str, schema: dict) -> tuple[dict, dict]:
     """要求模型照 JSON schema 回答。回傳（內容, token 用量）。
 
-    本機小模型偶爾回傳不合法的 JSON（實測遇過），換一個亂數種子再試一次。
+    本機小模型偶爾回傳不合法的 JSON（實測遇過），重試時微調溫度與亂數種子跳出截斷路徑。
     """
-    for seed in (7, 11):
-        content, tokens = _chat(system, user, schema, seed)
+    for temperature, seed in ((0, 7), (0.2, 11)):
+        content, tokens = _chat(system, user, schema, seed, temperature)
         try:
             return json.loads(content[content.find("{") : content.rfind("}") + 1]), tokens
         except json.JSONDecodeError:
-            logging.warning("模型回傳不是合法 JSON：%r", content[:300])
+            logging.warning("模型回傳不是合法 JSON（temp=%s, seed=%s）：%r", temperature, seed, content[:300])
     raise LLMError("模型回傳的格式不完整，請換個問法或再試一次。")
 
 
-def _chat(system: str, user: str, schema: dict, seed: int) -> tuple[str, dict]:
+def _chat(system: str, user: str, schema: dict, seed: int, temperature: float = 0) -> tuple[str, dict]:
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     if config.LLM_PROVIDER == "openai":
         messages[0]["content"] += "\n只輸出 JSON，格式：" + json.dumps(schema, ensure_ascii=False)
@@ -67,7 +67,7 @@ def _chat(system: str, user: str, schema: dict, seed: int) -> tuple[str, dict]:
             {
                 "model": config.LLM_MODEL,
                 "messages": messages,
-                "temperature": 0,
+                "temperature": temperature,
                 "response_format": {"type": "json_object"},
             },
             {"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
@@ -85,7 +85,7 @@ def _chat(system: str, user: str, schema: dict, seed: int) -> tuple[str, dict]:
                 "think": False,  # 開啟 thinking 實測要多花一分鐘以上
                 "format": schema,
                 "keep_alive": "30m",
-                "options": {"temperature": 0, "seed": seed, "num_ctx": 8192, "num_predict": 900},
+                "options": {"temperature": temperature, "seed": seed, "num_ctx": 8192, "num_predict": 900},
             },
         )
         content = data["message"]["content"]

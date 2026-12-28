@@ -73,14 +73,38 @@ def judge(item: dict, result: dict) -> list[str]:
     return reasons
 
 
-def run(questions: list[dict]) -> list[dict]:
+def _write_json(path: Path, rows: list[dict]) -> None:
+    """先寫暫存檔再覆蓋，中途被中斷也不會把結果檔寫壞。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
+
+
+def run(questions: list[dict], save_path: Path | None = None, resume: bool = False) -> list[dict]:
+    done: dict[str, dict] = {}
+    if resume and save_path and save_path.exists():
+        for prev in json.loads(save_path.read_text(encoding="utf-8")):
+            done[prev["item"]["id"]] = prev
+        if done:
+            print(f"從 {save_path} 續跑，略過已完成 {len(done)} 題", flush=True)
     rows = []
     for item in questions:
+        if item["id"] in done:
+            prev = done[item["id"]]
+            rows.append(prev)
+            seconds = prev["result"]["timing"]["total"] / 1000
+            verdict = "通過" if not prev["reasons"] else f"失敗 {'；'.join(prev['reasons'])}"
+            print(f"續跑 {item['id']} {seconds:.1f}s（{verdict}）", flush=True)
+            continue
         result = answer_question(item["question"], item.get("history"))
         reasons = judge(item, result)
         retrieved = {s["filename"] for s in result["sources"] if s["role"] == "retrieved"}
         hit = all(f in retrieved for f in item["expected_sources"]) if item["expected_sources"] else None
         rows.append({"item": item, "result": result, "reasons": reasons, "retrieval_hit": hit})
+        if save_path:
+            seen = {r["item"]["id"] for r in rows}
+            _write_json(save_path, rows + [r for qid, r in done.items() if qid not in seen])
         seconds = result["timing"]["total"] / 1000
         print(f"{'通過' if not reasons else '失敗'} {item['id']} {seconds:.1f}s {'；'.join(reasons)}", flush=True)
     return rows
@@ -154,18 +178,25 @@ def main() -> None:
     parser.add_argument("--docs", type=Path, help="改用其他文件資料夾")
     parser.add_argument("--questions", type=Path, help="改用其他題目檔")
     parser.add_argument("--no-report", action="store_true")
-    parser.add_argument("--save", type=Path, help="把完整結果另存成 JSON")
+    parser.add_argument("--save", type=Path, help="每題完成後即時寫入的 JSON 結果檔")
+    parser.add_argument("--resume", action="store_true", help="搭配 --save，跳過結果檔裡已完成的題目")
+    parser.add_argument("--ids", help="只跑指定題號，用逗號分隔（例：V4,C2,X3）；不會覆寫報告")
     args = parser.parse_args()
-    _, folder, questions = config.KNOWLEDGE_BASES[args.kb]
+    if args.resume and not args.save:
+        parser.error("--resume 需要搭配 --save")
+    _, folder, questions_path = config.KNOWLEDGE_BASES[args.kb]
+    questions = json.loads((args.questions or questions_path).read_text(encoding="utf-8"))
+    if args.ids:
+        wanted = {x.strip() for x in args.ids.split(",") if x.strip()}
+        questions = [q for q in questions if q["id"] in wanted]
     fresh_index(args.docs or folder)
-    rows = run(json.loads((args.questions or questions).read_text(encoding="utf-8")))
-    print(f"\n通過 {sum(not r['reasons'] for r in rows)} / {len(rows)}")
+    rows = run(questions, save_path=args.save, resume=args.resume)
+    print(f"\n通過 {sum(not r['reasons'] for r in rows)} / {len(rows)}", flush=True)
     if args.save:
-        args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    if not args.no_report and not (args.docs or args.questions):
+        _write_json(args.save, rows)
+    if not args.no_report and not (args.docs or args.questions or args.ids):
         write_report(args.kb, rows)
-        print(f"結果已寫入 {REPORT.relative_to(config.ROOT)}")
+        print(f"結果已寫入 {REPORT.relative_to(config.ROOT)}", flush=True)
 
 
 if __name__ == "__main__":

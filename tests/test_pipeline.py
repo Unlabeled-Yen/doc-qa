@@ -75,6 +75,24 @@ def test_api_upload_reports_each_file(app_env):
     assert client.patch("/api/documents/1", json={"effective_date": "不是日期"}).status_code == 422
 
 
+def test_direct_answer_is_prepended_and_verified(app_env):
+    add("a.txt", V1)
+    app_env["reply"] = {
+        "answerable": True,
+        "missing": "",
+        "direct_answer": "不能，提前半日未達1日規定。",
+        "sentences": [{"text": "訪客應提前1日登記。", "sources": [1]}],
+    }
+    result = answer_question("提前半日登記可以嗎？")
+    assert result["status"] == "grounded"
+    assert result["sentences"][0]["text"].startswith("不能") and result["sentences"][0]["sources"] == [1]
+
+    # 若 direct_answer 自己編了原文沒有的數字，會被 verify 攔下不放進結論
+    app_env["reply"]["direct_answer"] = "不能，門檻是9日。"
+    result2 = answer_question("提前半日登記可以嗎？")
+    assert not any("9日" in s["text"] for s in result2["sentences"])
+
+
 def test_api_stream_reports_stages(app_env):
     add("a.txt", V1)
     body = TestClient(app).post("/api/ask", json={"question": "訪客登記"}).text
