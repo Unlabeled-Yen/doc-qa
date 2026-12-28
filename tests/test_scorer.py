@@ -55,3 +55,24 @@ def test_run_saves_each_question_and_resumes(tmp_path, monkeypatch):
     rows = run_eval.run(questions, save_path=save_path, resume=True)
     assert len(rows) == 2 and calls == ["問題一", "問題二"]
     assert len(json.loads(save_path.read_text(encoding="utf-8"))) == 2
+
+
+def test_judge_supports_alternative_sources_and_statuses():
+    item = {
+        "id": "Q02",
+        "expected_status": "grounded|version",
+        "must_include": ["可以", "150公里|150 公里"],
+        "must_not_include": [],
+        "expected_sources": ["travel-expense-2026.pdf|finance-faq.md"],
+    }
+    result = {
+        "status": "version",
+        "sentences": [
+            {"text": "可以，單程 150 公里以上可搭高鐵。", "sources": [1], "uncited": False, "unsupported": []}
+        ],
+        "sources": [{"n": 1, "filename": "finance-faq.md", "role": "retrieved"}],
+        "notes": [],
+        "conflicts": [],
+        "changes": [],
+    }
+    assert run_eval.judge(item, result) == []

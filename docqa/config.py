@@ -29,11 +29,14 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
 
-# 知識庫：一個名稱一個 SQLite 檔，彼此完全分開，兩家公司的規定不會被當成矛盾
+# 知識庫：一個名稱一個 SQLite 檔，彼此完全分開
 KNOWLEDGE_BASES = {
-    "qingyu": ("青嶼精密（範例）", ROOT / "samples" / "qingyu", ROOT / "eval" / "questions.json"),
     "yuecheng": ("岳澄感測（範例）", ROOT / "samples" / "yuecheng", ROOT / "eval" / "questions_yuecheng.json"),
     "blank": ("空白（匯入自己的文件）", None, None),
+}
+# 雙層 Hybrid 上層知識庫（LLM Wiki 主題頁＋程式計算之 ERP 統計摘要頁）
+WIKI_DIRS = {
+    "yuecheng": ROOT / "samples" / "yuecheng-wiki",
 }
 KB = os.getenv("DOCQA_KB", "blank")
 DB_DIR = ROOT / "var"

@@ -95,6 +95,25 @@ def list_documents() -> list[dict]:
     return [dict(r) | {"notes": json.loads(r["notes"] or "[]")} for r in rows]
 
 
+def get_document(doc_id: int) -> dict | None:
+    with connect() as db:
+        row = db.execute(
+            "SELECT d.*, COUNT(c.id) AS chunk_count FROM docs d LEFT JOIN chunks c ON c.doc_id=d.id "
+            "WHERE d.id=? GROUP BY d.id",
+            (doc_id,),
+        ).fetchone()
+    return (dict(row) | {"notes": json.loads(row["notes"] or "[]")}) if row else None
+
+
+def get_document_chunks(doc_id: int) -> list[dict]:
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id, seq, heading, clause, page, page_end, text FROM chunks WHERE doc_id=? ORDER BY seq",
+            (doc_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def update_meta(doc_id: int, fields: dict) -> None:
     changes = {k: str(v).strip() for k, v in fields.items() if k in META_FIELDS and v is not None}
     if not changes:

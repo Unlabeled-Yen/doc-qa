@@ -1,0 +1,18 @@
+{
+  "url": "https://21st.collectui.pro/@ibelick/components/prompt-input",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://www.prompt-kit.com/docs/prompt-input"
+  ],
+  "notes": "External local imports referenced: @/components/ui/button, @/components/ui/prompt-input, @/components/ui/textarea, @/components/ui/tooltip, @/lib/utils"
+}

@@ -1,0 +1,21 @@
+{
+  "url": "https://21st.collectui.pro/@extend/components/bounding-box-citations",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "@pierre/diffs",
+    "@hugeicons/react",
+    "@glideapps/glide-data-grid",
+    "@hugeicons/core-free-icons"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://ui.extend.ai/ui/docs/components/bounding-box-citations"
+  ],
+  "notes": "External local imports referenced: @/components/ui/bounding-box-citations, @/components/ui/button, @/components/ui/input, @/components/ui/scroll-area, @/components/ui/tabs, @/components/ui/tooltip, @/lib/utils"
+}

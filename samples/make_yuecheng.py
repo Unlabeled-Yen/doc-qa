@@ -6,14 +6,16 @@
 執行：uv run python samples/make_yuecheng.py
 """
 
+import os
 import re
 from pathlib import Path
 
-from make_samples import FONT_PATH
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
+
+FONT_PATH = os.getenv("FONT_PATH", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
 
 LIVE = Path(__file__).parent / "live-demo"
 COMPANY = "岳澄感測股份有限公司"

@@ -1,6 +1,6 @@
 """一個指令跑完全部評測，把真實結果寫進 docs/test-report.md。
 
-執行：uv run python -m eval.run_eval --kb qingyu（或 yuecheng）
+執行：uv run python -m eval.run_eval --kb yuecheng
 其他文件與題目：uv run python -m eval.run_eval --docs 資料夾 --questions 題目.json
 """
 
@@ -51,24 +51,34 @@ def judge(item: dict, result: dict) -> list[str]:
     """回傳不通過的原因；空清單代表通過。"""
     reasons = []
     status = result["status"]
-    if status != item["expected_status"]:
-        reasons.append(f"狀態應為「{STATUS_LABEL[item['expected_status']]}」，實際「{STATUS_LABEL[status]}」")
+    allowed_statuses = [s.strip() for s in item["expected_status"].split("|") if s.strip()]
+    if status not in allowed_statuses:
+        expected_labels = "／".join(STATUS_LABEL[s] for s in allowed_statuses)
+        reasons.append(f"狀態應為「{expected_labels}」，實際「{STATUS_LABEL[status]}」")
     shown, said = plain(visible(result)), plain(conclusion(result))
     for i, group in enumerate(item["must_include"]):
         options = [plain(g) for g in group.split("|")]
         if not any(has(o, shown) for o in options):
             reasons.append(f"缺少「{group}」")
-        elif i == 0 and item["expected_status"] in ("grounded", "version") and not any(has(o, said) for o in options):
+        elif (
+            i == 0
+            and any(s in ("grounded", "version") for s in allowed_statuses)
+            and not any(has(o, said) for o in options)
+        ):
             reasons.append(f"結論句沒有講出「{group}」")
     for word in item["must_not_include"]:
         if has(plain(word), said):
             reasons.append(f"結論不該出現「{word}」")
-    if item["expected_status"] != "insufficient" and item["expected_sources"]:
+    if status != "insufficient" and "insufficient" not in allowed_statuses and item["expected_sources"]:
         cited = {n for s in result["sentences"] for n in s["sources"]}
         cited |= {x["source"] for pair in result["conflicts"] for x in pair}
         cited |= {n for c in result["changes"] for n in c["old_sources"] + c["new_sources"]}
         files = {s["filename"] for s in result["sources"] if s["n"] in cited}
-        missing = [f for f in item["expected_sources"] if f not in files]
+        missing = [
+            group
+            for group in item["expected_sources"]
+            if not any(opt.strip() in files for opt in group.split("|") if opt.strip())
+        ]
         if missing:
             reasons.append("沒有引用 " + "、".join(missing))
     return reasons
@@ -100,8 +110,15 @@ def run(questions: list[dict], save_path: Path | None = None, resume: bool = Fal
             continue
         result = answer_question(item["question"], item.get("history"))
         reasons = judge(item, result)
-        retrieved = {s["filename"] for s in result["sources"] if s["role"] == "retrieved"}
-        hit = all(f in retrieved for f in item["expected_sources"]) if item["expected_sources"] else None
+        retrieved = {s["filename"] for s in result["sources"] if s["role"] in ("retrieved", "wiki")}
+        hit = (
+            all(
+                any(opt.strip() in retrieved for opt in group.split("|") if opt.strip())
+                for group in item["expected_sources"]
+            )
+            if item["expected_sources"]
+            else None
+        )
         rows.append({"item": item, "result": result, "reasons": reasons, "retrieval_hit": hit})
         if save_path:
             seen = {r["item"]["id"] for r in rows}
@@ -150,7 +167,7 @@ def markdown(rows: list[dict]) -> str:
     out += ["", "| 題號 | 問題 | 預期 | 實際 | 結果 | 檢索 | 秒 |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         item, result = r["item"], r["result"]
-        expected = STATUS_LABEL[item["expected_status"]]
+        expected = "／".join(STATUS_LABEL[s.strip()] for s in item["expected_status"].split("|") if s.strip())
         if item["must_include"]:
             expected += "：" + "、".join(g.split("|")[0] for g in item["must_include"])
         verdict = "通過" if not r["reasons"] else "**失敗**：" + "；".join(r["reasons"]).replace("|", "／")
@@ -175,13 +192,14 @@ def write_report(kb: str, rows: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--kb", choices=[k for k, v in config.KNOWLEDGE_BASES.items() if v[1]], default="qingyu")
+    parser.add_argument("--kb", choices=[k for k, v in config.KNOWLEDGE_BASES.items() if v[1]], default="yuecheng")
     parser.add_argument("--docs", type=Path, help="改用其他文件資料夾")
     parser.add_argument("--questions", type=Path, help="改用其他題目檔")
     parser.add_argument("--no-report", action="store_true")
     parser.add_argument("--save", type=Path, help="每題完成後即時寫入的 JSON 結果檔")
     parser.add_argument("--resume", action="store_true", help="搭配 --save，跳過結果檔裡已完成的題目")
     parser.add_argument("--ids", help="只跑指定題號，用逗號分隔（例：V4,C2,X3）；不會覆寫報告")
+    parser.add_argument("--reuse-db", action="store_true", help="複製既有 var/<kb>.sqlite 到暫存目錄執行，免重算向量")
     args = parser.parse_args()
     if args.resume and not args.save:
         parser.error("--resume 需要搭配 --save")
@@ -190,7 +208,18 @@ def main() -> None:
     if args.ids:
         wanted = {x.strip() for x in args.ids.split(",") if x.strip()}
         questions = [q for q in questions if q["id"] in wanted]
-    fresh_index(args.docs or folder)
+    existing_db = config.DB_DIR / f"{args.kb}.sqlite"
+    config.KB = "" if args.docs else args.kb
+    if args.reuse_db and not args.docs and existing_db.exists():
+        import shutil
+        import tempfile
+
+        tmp_db = Path(tempfile.mkdtemp(prefix="docqa-eval-reuse-")) / f"{args.kb}.sqlite"
+        shutil.copy2(existing_db, tmp_db)
+        config.DB_PATH = tmp_db
+        print(f"  使用既有索引副本：{existing_db.relative_to(config.ROOT)}", flush=True)
+    else:
+        fresh_index(args.docs or folder)
     rows = run(questions, save_path=args.save, resume=args.resume)
     print(f"\n通過 {sum(not r['reasons'] for r in rows)} / {len(rows)}", flush=True)
     if args.save:

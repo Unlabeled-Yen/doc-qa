@@ -7,7 +7,7 @@ from docqa import config
 from docqa.ingest import ingest, ingest_batch
 
 
-def fresh_index(folder: Path = config.KNOWLEDGE_BASES["qingyu"][1]) -> None:
+def fresh_index(folder: Path = config.KNOWLEDGE_BASES["yuecheng"][1]) -> None:
     config.DB_PATH = Path(tempfile.mkdtemp(prefix="docqa-eval-")) / "eval.sqlite"
     files = [
         p

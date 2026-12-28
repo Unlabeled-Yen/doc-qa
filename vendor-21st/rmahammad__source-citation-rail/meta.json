@@ -1,0 +1,18 @@
+{
+  "url": "https://21st.collectui.pro/@rmahammad/components/source-citation-rail",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License\nCopyright (c) 2026 Mahammad Rustamov",
+  "sourceLinks": [
+    "https://motiq.dev/r/source-citation-rail.json"
+  ],
+  "notes": "External local imports referenced: @/components/ui/source-citation-rail, @/components/ui/source-citation-rail-utils/motiq, @/lib/utils"
+}

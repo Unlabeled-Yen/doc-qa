@@ -1,0 +1,20 @@
+{
+  "url": "https://21st.collectui.pro/@shadcn/components/sidebar",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "lucide-react",
+    "@radix-ui/react-slot",
+    "class-variance-authority"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://ui.shadcn.com/docs/components/sidebar"
+  ],
+  "notes": "External local imports referenced: @/components/blocks/sidebar, @/components/hooks/use-mobile, @/components/ui/button, @/components/ui/input, @/components/ui/separator, @/components/ui/sheet, @/components/ui/skeleton, @/components/ui/tooltip, @/lib/utils"
+}

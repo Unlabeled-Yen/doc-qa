@@ -1,0 +1,19 @@
+{
+  "url": "https://21st.collectui.pro/@kuratlielia/components/filter-toolbar",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "motion",
+    "lucide-react"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License\nCopyright (c) 2026 Elia Kuratli",
+  "sourceLinks": [
+    "https://raw.githubusercontent.com/kuratlielia/arc-library/main/public/r/filter-toolbar.json"
+  ],
+  "notes": "External local imports referenced: @/components/ui/filter-toolbar, @/components/ui/filter-toolbar-utils/filter-toolbar.module.css, @/components/ui/filter-toolbar-utils/motion-tokens"
+}

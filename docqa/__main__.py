@@ -1,4 +1,4 @@
-"""啟動指令：uv run python -m docqa [qingyu|yuecheng|blank|任意名稱] [--port 8000]
+"""啟動指令：uv run python -m docqa [yuecheng|blank|任意名稱] [--port 8000]
 
 每個知識庫是一個獨立的資料庫檔。--reset 清空後重新匯入範例。內建的範例知識庫第一次啟動時會自動匯入範例文件。
 """

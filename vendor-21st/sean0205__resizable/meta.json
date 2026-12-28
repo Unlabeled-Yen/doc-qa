@@ -1,0 +1,19 @@
+{
+  "url": "https://21st.collectui.pro/@sean0205/components/resizable",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "lucide-react",
+    "react-resizable-panels"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://reui.io/docs/resizable?utm_source=21st.dev&utm_medium=preview&utm_campaign=resizable"
+  ],
+  "notes": "External local imports referenced: @/components/ui/resizable, @/lib/utils"
+}

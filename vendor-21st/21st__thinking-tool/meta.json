@@ -1,0 +1,20 @@
+{
+  "url": "https://21st.collectui.pro/@21st/components/thinking-tool",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "clsx",
+    "tailwind-merge",
+    "@tabler/icons-react"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://agent-elements.21st.dev/docs/thinking-tool"
+  ],
+  "notes": "External local imports referenced: @/components/ui/thinking-tool"
+}

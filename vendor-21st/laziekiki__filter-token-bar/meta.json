@@ -1,0 +1,16 @@
+{
+  "url": "https://21st.collectui.pro/@laziekiki/components/filter-token-bar",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "framer-motion"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [],
+  "notes": "External local imports referenced: @/components/ui/filter-token-bar"
+}

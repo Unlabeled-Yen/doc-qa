@@ -1,0 +1,19 @@
+{
+  "url": "https://21st.collectui.pro/@ibelick/components/prompt-suggestion",
+  "fetched": "2026-12-29",
+  "source": "page",
+  "files": [
+    "Usage.tsx",
+    "Component.tsx"
+  ],
+  "dependencies": [
+    "class-variance-authority",
+    "lucide-react"
+  ],
+  "registryDependencies": [],
+  "license": "MIT License",
+  "sourceLinks": [
+    "https://www.prompt-kit.com/docs/prompt-suggestion"
+  ],
+  "notes": "External local imports referenced: @/components/ui/button, @/components/ui/prompt-input, @/components/ui/prompt-suggestion, @/lib/utils"
+}

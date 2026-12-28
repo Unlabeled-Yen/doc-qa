@@ -56,13 +56,13 @@ def test_wrapped_lines_are_joined_but_headings_are_not():
 
 
 def test_sample_pdf_keeps_pages_and_articles():
-    path = config.ROOT / "samples" / "qingyu" / "差旅費用管理辦法_v2.pdf"
+    path = config.ROOT / "samples" / "yuecheng" / "regulations" / "travel-expense-2026.pdf"
     lines, _ = parse(path.name, path.read_bytes())
     chunks = chunk(lines)
-    lodging = next(c for c in chunks if c.clause == 4)
-    assert "2,200元" in lodging.text and lodging.page == 1
-    assert max(c.page for c in chunks) >= 2
-    assert not any("禁止外流" in c.text for c in chunks)
+    lodging = next(c for c in chunks if "第 7 條" in c.heading)
+    assert "3,200" in lodging.text and lodging.page == 2
+    assert max(c.page for c in chunks) >= 3
+    assert not any("岳澄感測股份有限公司　內部文件" in c.text for c in chunks)
 
 
 def test_long_section_is_split_with_small_overlap():

@@ -10,7 +10,7 @@ from datetime import date
 
 import numpy as np
 
-from . import answer, config, conflict, llm, present, search, store, verify
+from . import answer, config, conflict, llm, present, search, store, verify, wiki
 from .chunk import split_sentences
 from .ingest import index_text
 from .textnorm import facts
@@ -287,8 +287,15 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     index = Index.current()
     state = index.state
     active = index.active_ids
-    trace = {"query": standalone, "documents": len(index.docs), "chunks": len(active)}
-    trace |= {"sent_to_model": [], "checks": [], "rules": []}
+    route_mode, route_reason = wiki.route(standalone)
+    trace = {
+        "query": standalone,
+        "documents": len(index.docs),
+        "chunks": len(active),
+        "route": route_reason,
+        "route_mode": route_mode,
+    }
+    trace |= {"sent_to_model": [], "checks": [route_reason], "rules": []}
     result = {"sentences": [], "sources": [], "changes": [], "notes": [], "conflicts": [], "missing": ""}
     result["searched"] = sorted({index.docs[index.chunks[i]["doc_id"]]["title"] for i in active})
 
@@ -296,7 +303,7 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         result.update(fields, status=status, label=STATUS_LABEL[status])
         present.add_marks(result)
         result["timeline"] = present.timeline(result["changes"], index.docs, state, result["sources"])
-        rules = [c["rule"] for c in result["changes"]]
+        rules = [*override_rules, *(c["rule"] for c in result["changes"])]
         if result["conflicts"]:
             rules.append(RULES["unordered"])
         for key, ids in (("void", set(state["revoked"]) | state["void"]), ("draft", state["drafts"])):
@@ -310,30 +317,70 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         store.log_query(standalone, status, timing, tokens)
         return {"type": "result", "result": result}
 
-    if not active:
+    override_rules: list[str] = []
+    if not active and wiki.WikiIndex.current() is None:
         yield finish("insufficient", missing="目前沒有任何可查詢的文件，請先匯入。")
         return
     queries = [standalone, *search.sub_questions(standalone)]
     query_vectors = llm.embed(queries)
     query_vector = query_vectors[0]
-    vectors = index.vectors[active]
-    rankings = [search.hybrid(v, index.bm25.scores(q), vectors) for q, v in zip(queries, query_vectors, strict=True)]
-    ranked = search.merge(rankings[1:] or rankings, config.TOP_K)
+
+    # 1. 底層：原件混合檢索（Vector bge-m3 + BM25 + RRF）
+    primary_passages: list[dict] = []
+    if active:
+        vectors = index.vectors[active]
+        rankings = [
+            search.hybrid(v, index.bm25.scores(q), vectors) for q, v in zip(queries, query_vectors, strict=True)
+        ]
+        primary_limit = 5 if route_mode == "erp_wiki" else (7 if route_mode == "hybrid_both" else config.TOP_K)
+        ranked = search.merge(rankings[1:] or rankings, primary_limit)
+        for n, hit in enumerate(ranked, start=1):
+            rank = {k: hit[k] for k in ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score")}
+            primary_passages.append(index.source(active[hit["index"]], n, "retrieved", rank))
+        follow_up = search.second_hop_query(standalone, [p["text"] for p in primary_passages])
+        if follow_up:
+            hop = search.hybrid(llm.embed([follow_up])[0], index.bm25.scores(follow_up), vectors)
+            found = {p["index"] for p in primary_passages}
+            for hit in [h for h in hop if active[h["index"]] not in found][: config.SECOND_HOP]:
+                primary_passages.append(index.source(active[hit["index"]], len(primary_passages) + 1, "second_hop"))
+            trace["checks"].append("問題含編號：用第一輪找到的內容再檢索一次")
+
+    # 2. 上層：架構分流檢索（LLM Wiki 主題彙整頁＋ERP 統計摘要頁）＋ Delta Override 裁決
+    wiki_passages, override_rules, backing_doc_ids = wiki.retrieve_wiki(standalone, query_vector, route_mode, index)
+    if wiki_passages:
+        trace["checks"].append(f"上層 Wiki 命中 {len(wiki_passages)} 段彙整知識頁")
+    if override_rules:
+        trace["checks"].extend(override_rules)
+
+    # 若命中的 Wiki 頁關聯到有效修改公告（例如 ANN-2026-018 -> REG-003），確保該一手公告段落也進入候選池以保留版本對照
+    if backing_doc_ids and active:
+        present_doc_ids = {p["doc_id"] for p in primary_passages}
+        for amend in state["amendments"]:
+            if (amend["source"] in backing_doc_ids or amend["target"] in backing_doc_ids) and (
+                amend["source"] not in present_doc_ids
+            ):
+                src_chunks = index.chunks_of(amend["source"])
+                if src_chunks:
+                    best_c = max(src_chunks, key=lambda idx: float(index.vectors[idx] @ query_vector))
+                    if float(index.vectors[best_c] @ query_vector) >= config.MIN_VECTOR_SCORE:
+                        primary_passages.append(index.source(best_c, 0, "retrieved"))
+                        present_doc_ids.add(amend["source"])
+
+    # 依分流路線合併並統一編排 1..N
+    combined = [*wiki_passages, *primary_passages] if route_mode == "erp_wiki" else [*primary_passages, *wiki_passages]
     passages = []
-    for n, hit in enumerate(ranked, start=1):
-        rank = {k: hit[k] for k in ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score")}
-        passages.append(index.source(active[hit["index"]], n, "retrieved", rank))
-    follow_up = search.second_hop_query(standalone, [p["text"] for p in passages])
-    if follow_up:
-        hop = search.hybrid(llm.embed([follow_up])[0], index.bm25.scores(follow_up), vectors)
-        found = {p["index"] for p in passages}
-        for hit in [h for h in hop if active[h["index"]] not in found][: config.SECOND_HOP]:
-            passages.append(index.source(active[hit["index"]], len(passages) + 1, "second_hop"))
-        trace["checks"].append("問題含編號：用第一輪找到的內容再檢索一次")
+    for n, p in enumerate(combined, start=1):
+        p["n"] = n
+        passages.append(p)
+
     result["sources"] = passages
     lap("retrieval")
 
-    top_score = max(p["rank"]["vector_score"] for p in passages if p["rank"])
+    if not passages:
+        yield finish("insufficient", missing="目前沒有任何可查詢的文件，請先匯入。")
+        return
+    scored = [p["rank"]["vector_score"] for p in passages if p.get("rank")]
+    top_score = max(scored) if scored else 0.0
     result["top_score"] = top_score
     if top_score < config.MIN_VECTOR_SCORE:
         trace["checks"].append(f"最高相似度 {top_score:.3f} 低於門檻 {config.MIN_VECTOR_SCORE}，未呼叫模型")
@@ -402,6 +449,28 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         return
 
     cited = {n for s in good for n in s["sources"]}
+    # 雙層橋接：若某句引用了 Wiki 彙整頁，且該 Wiki 頁的一手依據剛好對應本次找出的修改／新版條文且數值吻合，
+    # 自動補上對應的一手公告引用編號，讓使用者同時看到 Wiki 彙整與一手原件版本差異時間軸
+    by_n = {p["n"]: p for p in passages}
+    for s in good:
+        wiki_codes = {
+            code.upper()
+            for n in s["sources"]
+            if by_n.get(n, {}).get("role") == "wiki"
+            for code in by_n[n].get("backing_sources", [])
+        }
+        if not wiki_codes:
+            continue
+        s_facts = facts(s["text"])
+        for c in changes:
+            for new_n in c["new_sources"]:
+                p_doc = index.docs.get(by_n[new_n]["doc_id"], {})
+                if (p_doc.get("doc_no") or "").upper() in wiki_codes:
+                    c_new_facts = set().union(*(facts(it["new"]) for it in c["items"]))
+                    if (not s_facts or s_facts & c_new_facts) and new_n not in s["sources"]:
+                        s["sources"].append(new_n)
+                        cited.add(new_n)
+
     changes = [c for c in changes if cited & set(c["old_sources"] + c["new_sources"])]
     older, notes = version_changes(index, passages, good)
     changes += older
