@@ -133,3 +133,8 @@ def test_second_hop_uses_lines_mentioning_the_code():
     query = second_hop_query("AB-1234-C 可以放多久？", ["AB-1234-C 屬於三級\n其他內容", "無關"])
     assert "三級" in query and "其他內容" not in query
     assert second_hop_query("可以放多久？", ["AB-1234-C 屬於三級"]) == ""
+
+
+def test_reference_words_are_not_numbers():
+    assert facts("下一位使用者") == set() and facts("同一天") == set()
+    assert facts("一天前") == {"1"} and facts("測試一次") == {"1"}

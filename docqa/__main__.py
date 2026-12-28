@@ -1,6 +1,6 @@
 """啟動指令：uv run python -m docqa [qingyu|yuecheng|blank|任意名稱] [--port 8000]
 
-每個知識庫是一個獨立的資料庫檔。內建的範例知識庫第一次啟動時會自動匯入範例文件。
+每個知識庫是一個獨立的資料庫檔。--reset 清空後重新匯入範例。內建的範例知識庫第一次啟動時會自動匯入範例文件。
 """
 
 import argparse
@@ -48,10 +48,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m docqa")
     parser.add_argument("kb", nargs="?", default=config.KB, help="知識庫名稱（預設 blank）")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--reset", action="store_true", help="清空這個知識庫後重新匯入範例（回到初始狀態）")
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", args.kb):
         sys.exit("知識庫名稱只能用英數字、底線和連字號。")
     use(args.kb)
+    if args.reset:
+        for doc in store.list_documents():
+            store.delete_document(doc["id"])
+        print("已清空知識庫。")
     warm_up()
     seed()
     print(f"知識庫「{args.kb}」已就緒：http://127.0.0.1:{args.port}")

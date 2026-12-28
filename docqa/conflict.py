@@ -30,9 +30,13 @@ CYCLE = re.compile(
 )
 
 
-def _differs(a: str, b: str) -> bool:
+def _cycles_differ(a: str, b: str) -> bool:
     cycle_a, cycle_b = set(CYCLE.findall(a)), set(CYCLE.findall(b))
-    if cycle_a and cycle_b and cycle_a.isdisjoint(cycle_b):
+    return bool(cycle_a and cycle_b and cycle_a.isdisjoint(cycle_b))
+
+
+def _differs(a: str, b: str) -> bool:
+    if _cycles_differ(a, b):
         return True
     facts_a, facts_b = facts(a), facts(b)
     if facts_a and facts_b and not (facts_a <= facts_b or facts_b <= facts_a):
@@ -79,5 +83,15 @@ def judge(question: str, pairs: list[tuple]) -> tuple[list[tuple], dict]:
             asked[line] = bool(result.get("answers"))
         return asked[line]
 
-    confirmed = [p for p in pairs[:3] if answers(p[0], p[1]) and answers(p[2], p[3])]
+    # 兩句相似、頻率用語又不同時，是同一件事的機率高：有一句在回答問題就並列。
+    # 模型遇到「是不是只要…就好？」這種帶前提的問法，常認為相反的那一句沒有回答到問題。
+    confirmed = []
+    for pair in pairs[:3]:
+        first, second = answers(pair[0], pair[1]), None
+        if _cycles_differ(pair[1], pair[3]):
+            second = first or answers(pair[2], pair[3])
+            if second:
+                confirmed.append(pair)
+        elif first and answers(pair[2], pair[3]):
+            confirmed.append(pair)
     return confirmed, total

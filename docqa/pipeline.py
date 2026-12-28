@@ -184,6 +184,13 @@ def apply_amendments(index: Index, passages: list[dict]) -> list[dict]:
     return changes
 
 
+def _uses(item: dict, good: list[dict], passage: dict) -> bool:
+    """回答有沒有用到這個改變：講出了新舊不同的數值，或引用的就是改過的那一句。"""
+    cited = [s["text"] for s in good if passage["n"] in s["sources"]]
+    changed = facts(item["new"]) ^ facts(item["old"])
+    return any(facts(t) & changed or present.best_sentence(t, passage["text"]) == item["new"] for t in cited)
+
+
 def _doc_label(doc: dict) -> str:
     parts = [
         f"版本 {doc['version']}" if doc["version"] else "",
@@ -197,8 +204,6 @@ def version_changes(index: Index, passages: list[dict], good: list[dict]) -> tup
     changes, notes, seen = [], [], set()
     cited = {n for s in good for n in s["sources"]}
     for passage in [p for p in passages if p["n"] in cited]:
-        # 回答實際依據的是段落裡哪幾句
-        used = {present.best_sentence(s["text"], passage["text"]) for s in good if passage["n"] in s["sources"]}
         for old_doc, new_doc in index.state["superseded"].items():
             if new_doc != passage["doc_id"]:
                 continue
@@ -210,7 +215,7 @@ def version_changes(index: Index, passages: list[dict], good: list[dict]) -> tup
             items = [
                 item
                 for item in diff(index.chunks[j]["text"], passage["text"])
-                if item["new"] in used or not item["new"]
+                if not item["new"] or _uses(item, good, passage)
             ]
             if not items:
                 notes.append(f"《{old['title']}》有舊版（{old['filename']}），這次回答用到的內容沒有改變。")
@@ -398,7 +403,9 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
             notes.append(f"另有《{doc['title']}》新版預定 {doc['effective_date']} 生效，目前尚未適用。")
     if len(checked) > len(good):
         notes.append(f"有 {len(checked) - len(good)} 句因找不到來源依據而標示警告，請以原文為準。")
-    yield finish("version" if changes else "grounded", sentences=checked, changes=changes, notes=notes)
+    yield finish(
+        "version" if changes else "grounded", sentences=checked, changes=changes, notes=list(dict.fromkeys(notes))
+    )
 
 
 def answer_question(question: str, history: list[str] | None = None) -> dict:

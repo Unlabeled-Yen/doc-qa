@@ -5,6 +5,7 @@
 """
 
 import json
+import logging
 
 import httpx
 import numpy as np
@@ -44,7 +45,20 @@ def embed(texts: list[str]) -> np.ndarray:
 
 
 def chat_json(system: str, user: str, schema: dict) -> tuple[dict, dict]:
-    """要求模型照 JSON schema 回答。回傳（內容, token 用量）。"""
+    """要求模型照 JSON schema 回答。回傳（內容, token 用量）。
+
+    本機小模型偶爾回傳不合法的 JSON（實測遇過），換一個亂數種子再試一次。
+    """
+    for seed in (7, 11):
+        content, tokens = _chat(system, user, schema, seed)
+        try:
+            return json.loads(content[content.find("{") : content.rfind("}") + 1]), tokens
+        except json.JSONDecodeError:
+            logging.warning("模型回傳不是合法 JSON：%r", content[:300])
+    raise LLMError("模型回傳的格式不完整，請換個問法或再試一次。")
+
+
+def _chat(system: str, user: str, schema: dict, seed: int) -> tuple[str, dict]:
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     if config.LLM_PROVIDER == "openai":
         messages[0]["content"] += "\n只輸出 JSON，格式：" + json.dumps(schema, ensure_ascii=False)
@@ -71,12 +85,9 @@ def chat_json(system: str, user: str, schema: dict) -> tuple[dict, dict]:
                 "think": False,  # 開啟 thinking 實測要多花一分鐘以上
                 "format": schema,
                 "keep_alive": "30m",
-                "options": {"temperature": 0, "seed": 7, "num_ctx": 8192, "num_predict": 900},
+                "options": {"temperature": 0, "seed": seed, "num_ctx": 8192, "num_predict": 900},
             },
         )
         content = data["message"]["content"]
         tokens = {"input": data.get("prompt_eval_count", 0), "output": data.get("eval_count", 0)}
-    try:
-        return json.loads(content), tokens
-    except json.JSONDecodeError as exc:
-        raise LLMError("模型回傳的格式不完整，請換個問法或再試一次。") from exc
+    return content, tokens
