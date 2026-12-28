@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BookOpenCheck,
   CheckCircle2,
+  Cpu,
   FolderKanban,
   Moon,
   PanelLeft,
@@ -138,6 +139,14 @@ export default function App() {
   const wikiCountDisplay = qa.info?.wiki_count ?? qa.statusCounts.wiki;
   const chunkCountDisplay = qa.info?.active_chunk_count;
   const healthOk = qa.health?.ok ?? true;
+  const currentModel = qa.info?.model ?? qa.health?.llm_model ?? "";
+  const modelOptions =
+    currentModel && !qa.models.some((m) => m.name === currentModel)
+      ? [
+          { name: currentModel, size_gb: 0, is_embed: false, active: true },
+          ...qa.models,
+        ]
+      : qa.models;
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
@@ -192,6 +201,60 @@ export default function App() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {/* Local Model Switcher */}
+          {modelOptions.length > 0 && (
+            <label
+              className={cn(
+                "inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium text-foreground",
+                (qa.isAsking || qa.isSwitchingModel) && "opacity-60"
+              )}
+              title={
+                qa.modelError ??
+                (qa.isSwitchingModel
+                  ? "正在卸載舊模型並切換推理模型…"
+                  : "切換本機推理模型（切換時自動卸載前一個模型釋放記憶體）")
+              }
+            >
+              <Cpu
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0 text-primary",
+                  qa.isSwitchingModel && "animate-pulse"
+                )}
+                aria-hidden="true"
+              />
+              <span className="sr-only">本機推理模型</span>
+              <select
+                aria-label="切換本機推理模型"
+                value={currentModel}
+                disabled={qa.isAsking || qa.isSwitchingModel}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next && next !== currentModel) {
+                    void qa.switchModel(next);
+                  }
+                }}
+                className="max-w-[165px] cursor-pointer bg-transparent text-xs font-medium text-foreground focus-visible:outline-none disabled:cursor-not-allowed"
+              >
+                {modelOptions.map((m) => (
+                  <option
+                    key={m.name}
+                    value={m.name}
+                    className="bg-card text-foreground"
+                  >
+                    {m.size_gb > 0
+                      ? `${m.name} (${m.size_gb.toFixed(1)} GB)`
+                      : m.name}
+                  </option>
+                ))}
+              </select>
+              {qa.isSwitchingModel && (
+                <span className="hidden sm:inline text-[11px] text-muted-foreground">
+                  切換中
+                </span>
+              )}
+            </label>
+          )}
+
           {/* Ollama Offline Health Indicator + Manual Refresh */}
           <div
             className={cn(
@@ -281,6 +344,27 @@ export default function App() {
           </button>
         </div>
       </header>
+
+      {/* Model Switch Error Banner */}
+      {qa.modelError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-2 border-b border-destructive/30 bg-destructive/10 px-3 py-1.5 text-xs text-destructive"
+        >
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{qa.modelError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => qa.setModelError(null)}
+            aria-label="關閉模型切換錯誤提示"
+            className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* Non-blocking Health Alert Banner when Ollama / Models are not ready */}
       {qa.health && !qa.health.ok && !healthBannerDismissed && (

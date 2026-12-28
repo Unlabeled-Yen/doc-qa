@@ -9,6 +9,8 @@ import type {
   HealthStatus,
   KbInfo,
   MetaPatch,
+  ModelOption,
+  ModelsResponse,
   UploadResult,
 } from "@/types/api";
 
@@ -104,10 +106,13 @@ export function useDocQa() {
   const [rightDrawerOpen, setRightDrawerOpen] = useState(false);
   const [rightTab, setRightTab] = useState<RightTab>("citations");
 
-  // Knowledge base metadata & health
+  // Knowledge base metadata, models & health
   const [info, setInfo] = useState<KbInfo | null>(null);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [isCheckingHealth, setIsCheckingHealth] = useState(false);
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [isSwitchingModel, setIsSwitchingModel] = useState(false);
+  const [modelError, setModelError] = useState<string | null>(null);
 
   // Documents list
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -195,6 +200,17 @@ export function useDocQa() {
     }
   }, [info?.model, info?.embed_model]);
 
+  const refreshModels = useCallback(async () => {
+    try {
+      const res = await fetch("/api/models");
+      if (!res.ok) return;
+      const data = (await res.json()) as ModelsResponse;
+      setModels(Array.isArray(data.models) ? data.models : []);
+    } catch {
+      // Models endpoint failure is non-fatal; UI retains current selection.
+    }
+  }, []);
+
   const refreshDocuments = useCallback(async () => {
     setIsLoadingDocs(true);
     setDocsError(null);
@@ -216,8 +232,9 @@ export function useDocQa() {
   useEffect(() => {
     void refreshInfo();
     void refreshHealth();
+    void refreshModels();
     void refreshDocuments();
-  }, [refreshInfo, refreshHealth, refreshDocuments]);
+  }, [refreshInfo, refreshHealth, refreshModels, refreshDocuments]);
 
   // Sequential single-file upload so progress updates per file and one failure never blocks others
   const uploadFiles = useCallback(
@@ -528,6 +545,53 @@ export function useDocQa() {
     [isAsking, followUpMode, history]
   );
 
+  const switchModel = useCallback(
+    async (modelName: string): Promise<{ ok: boolean; error?: string }> => {
+      const target = modelName.trim();
+      if (!target || isSwitchingModel || isAsking) {
+        return { ok: false, error: "目前無法切換模型" };
+      }
+      setIsSwitchingModel(true);
+      setModelError(null);
+      try {
+        const res = await fetch("/api/model", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: target }),
+        });
+        if (!res.ok) {
+          let detail = `切換模型失敗（HTTP ${res.status}）`;
+          try {
+            const errBody = (await res.json()) as {
+              detail?: string;
+              message?: string;
+            };
+            if (typeof errBody.detail === "string") detail = errBody.detail;
+            else if (errBody.message) detail = errBody.message;
+          } catch {
+            // Keep default message.
+          }
+          setModelError(detail);
+          return { ok: false, error: detail };
+        }
+        const updatedInfo = (await res.json()) as KbInfo;
+        setInfo(updatedInfo);
+        setModels((prev) =>
+          prev.map((m) => ({ ...m, active: m.name === updatedInfo.model }))
+        );
+        await Promise.all([refreshModels(), refreshHealth()]);
+        return { ok: true };
+      } catch {
+        const detail = "無法連線至後端服務，切換模型失敗。";
+        setModelError(detail);
+        return { ok: false, error: detail };
+      } finally {
+        setIsSwitchingModel(false);
+      }
+    },
+    [isSwitchingModel, isAsking, refreshModels, refreshHealth]
+  );
+
   const removeHistoryItem = useCallback((index: number) => {
     setHistory((prev) => prev.filter((_, i) => i !== index));
   }, []);
@@ -700,11 +764,17 @@ export function useDocQa() {
     rightTab,
     setRightTab,
 
-    // Info & Health
+    // Info, Models & Health
     info,
     health,
     isCheckingHealth,
     refreshHealth,
+    models,
+    isSwitchingModel,
+    modelError,
+    setModelError,
+    refreshModels,
+    switchModel,
 
     // Documents & Filters
     documents,
