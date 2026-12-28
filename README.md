@@ -17,9 +17,9 @@
 | 文件內容衝突或版本更新（含改版、公告修改／撤回、矛盾） | 7 / 7 | 8 / 8 |
 | 文件中不存在答案的問題 | 5 / 5 | 6 / 6 |
 | 多輪追問 | — | 0 / 1 |
-| **合計** | **23 / 24**（中位數 8.7 秒） | **23 / 26**（中位數 8.3 秒） |
+| **合計** | **23 / 24**（中位數 9.2 秒） | **23 / 26**（中位數 9.4 秒） |
 
-展示核心題（含現場匯入公告前後）各連跑 5 次全部 5 / 5 通過，耗時中位數 1.5～9.7 秒。
+展示核心題（含現場匯入公告前後）各連跑 5 次全部 5 / 5 通過（40 / 40），通用規則補強後再抽驗亦全數通過。
 <!-- summary:end -->
 
 題目與逐題結果見 [測試報告](docs/test-report.md)。
@@ -64,8 +64,8 @@ uv run python -m docqa yuecheng
 ```bash
 uv run pytest                                                          # 單元測試，不需要 Ollama
 uv run ruff check .
-uv run python -m eval.run_eval --kb yuecheng --save eval/results/yuecheng_r3.json  # 24 題，逐題存檔並更新報告
-uv run python -m eval.run_eval --kb qingyu --save eval/results/round6.json         # 26 題（中斷可加 --resume 續跑）
+uv run python -m eval.run_eval --kb yuecheng --save eval/results/yuecheng_r4.json  # 24 題，逐題存檔並更新報告
+uv run python -m eval.run_eval --kb qingyu --save eval/results/round7.json         # 26 題（中斷可加 --resume 續跑）
 uv run python -m eval.calibrate                                        # 量拒答門檻
 uv run python -m eval.scale_test                                       # 400 份假文件的速度
 ```
