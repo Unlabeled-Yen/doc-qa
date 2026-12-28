@@ -9,9 +9,12 @@ import re
 from . import config, llm
 from .chunk import split_sentences
 from .parse import FIELD
-from .textnorm import TIME_TO_HOURS, quantities
+from .textnorm import CODE_ID, TIME_TO_HOURS, quantities
+from .versions import INFORMAL
 
 FORBID = re.compile(r"不得|禁止|不可|不予|不受理|不能|不需|不必|無須|毋須|免")
+EMAIL_HEADING = re.compile(r"第\s*\d+\s*封|往來信件")
+EXAMPLE_LINE = re.compile(r"^(?:[-*•]\s*)?(?:例如|範例|例[一二三四五六七八九十\d])")
 
 JUDGE_PROMPT = """使用者問了一個問題。下面是公司文件裡的一句話和它的出處。
 請先寫出兩邊各自關心的「對象與規定類型」（都不要寫具體數字、金額或時點，十個字以內）：
@@ -82,13 +85,41 @@ def _differs(a: str, b: str) -> bool:
     return bool(FORBID.search(a)) != bool(FORBID.search(b))
 
 
+def _different_products(pa: dict, a: str, pb: dict, b: str) -> bool:
+    """兩份文件或兩句話含不同型號／料號，或屬表格不同項目列時，不是同一項目的矛盾。"""
+    ca = set(CODE_ID.findall(f"{pa.get('title', '')} {a}"))
+    cb = set(CODE_ID.findall(f"{pb.get('title', '')} {b}"))
+    if ca and cb and ca.isdisjoint(cb):
+        return True
+    # 表格列（以 | 或 ｜ 分欄）第一欄項目名稱不同，代表不同產品線或項目
+    if ("|" in a or "｜" in a) and ("|" in b or "｜" in b):
+        col_a = re.split(r"[|｜]", a.strip("|｜ "))[0].strip()
+        col_b = re.split(r"[|｜]", b.strip("|｜ "))[0].strip()
+        if col_a and col_b and col_a != col_b and col_a not in col_b and col_b not in col_a:
+            return True
+    return False
+
+
+def _chronological(pa: dict, pb: dict) -> bool:
+    """兩份文件都有明確日期且先後不同時，應以較新者為準，不屬於「分不出新舊」的矛盾。"""
+    da, db = pa.get("date", ""), pb.get("date", "")
+    return bool(da and db and da != db)
+
+
 def candidates(passages: list[dict], question_vector, skip_pairs: set[frozenset]) -> list[tuple]:
     """passages：[{n, doc_id, context, text}]。回傳最多 4 組 (A段, A句, B段, B句)。"""
+    formal = [
+        p
+        for p in passages
+        if not INFORMAL.search(p.get("title", ""))
+        and not INFORMAL.search(p.get("heading", ""))
+        and not EMAIL_HEADING.search(p.get("heading", ""))
+    ]
     sentences = [
         (p, s)
-        for p in passages
+        for p in formal
         for s in split_sentences(p["text"])
-        if len(s) >= 8 and not (FIELD.match(s) and len(s) <= 25)
+        if len(s) >= 8 and not (FIELD.match(s) and len(s) <= 25) and not EXAMPLE_LINE.match(s)
     ]
     if len(sentences) < 2:
         return []
@@ -100,7 +131,12 @@ def candidates(passages: list[dict], question_vector, skip_pairs: set[frozenset]
     for i, (pa, a) in enumerate(sentences):
         for j in range(i + 1, len(sentences)):
             pb, b = sentences[j]
-            if pa["doc_id"] == pb["doc_id"] or frozenset((pa["doc_id"], pb["doc_id"])) in skip_pairs:
+            if (
+                pa["doc_id"] == pb["doc_id"]
+                or frozenset((pa["doc_id"], pb["doc_id"])) in skip_pairs
+                or _different_products(pa, a, pb, b)
+                or _chronological(pa, pb)
+            ):
                 continue
             if (
                 similarity[i, j] >= config.PAIR_SIMILARITY

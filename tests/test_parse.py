@@ -2,7 +2,7 @@ import pytest
 
 from docqa import config
 from docqa.chunk import chunk
-from docqa.parse import ParseError, _drop_headers_footers, _join_wrapped, parse
+from docqa.parse import ParseError, _drop_headers_footers, _join_wrapped, parse, strip_frontmatter
 
 
 @pytest.mark.parametrize(
@@ -39,6 +39,14 @@ def test_repeated_header_and_page_numbers_are_removed():
 def test_single_page_internal_rules_banner_is_removed():
     pages = [["市立圖書館 內部規章", "館際互借辦法", "第一條 申請資格", "讀者皆可申請。"]]
     assert _drop_headers_footers(pages) == [["館際互借辦法", "第一條 申請資格", "讀者皆可申請。"]]
+
+
+def test_yaml_frontmatter_is_stripped_before_chunking():
+    raw = "---\ntitle: 差旅費用辦法\ndoc_id: REG-003\nstatus: 現行\n---\n# 差旅費用辦法\n第一條 目的\n正文內容。\n"
+    lines, _ = parse("a.md", raw.encode())
+    body = strip_frontmatter(lines)
+    assert all("doc_id" not in t and t != "---" for _, t in body)
+    assert any("正文內容" in t for _, t in body)
 
 
 def test_wrapped_lines_are_joined_but_headings_are_not():

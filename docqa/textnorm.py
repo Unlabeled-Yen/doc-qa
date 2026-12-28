@@ -28,7 +28,7 @@ LIST_PREFIX = re.compile(
     r"(?:^|(?<=[。；：\n]))\s*(?:[（(][零〇一二兩三四五六七八九十\d]+[）)]|[零〇一二兩三四五六七八九十\d]+\s*[、.．](?!\d))"
 )
 UNIT_TOKEN = re.compile(
-    r"^\s*(?:個\s*)?(工作日|工作天|小時|分鐘|秒鐘|個月|星期|禮拜|天|日|年|月|週|周|分|秒"
+    r"^\s*(?:個\s*)?(工作日|工作天|小時|分鐘|秒鐘|個月|星期|禮拜|天|日|號|年|月|週|周|分|秒"
     r"|元|塊|圓|人|名|位|次|回|件|個|顆|只|隻|支|瓶|罐|台|臺|張|份|本|冊|筆|組|道|格|間|晚|夜|餐|折|倍|歲|成|%|％"
     r"|[A-Za-z°℃℉Ωμ]+(?:/[A-Za-z]+)?)"
 )
@@ -153,6 +153,9 @@ def quantities(text: str) -> dict[str, set[str]]:
             token = after.group(1)
             key = token.lower() if token.isascii() else token
             unit = UNIT_ALIAS.get(key, key)
+            # 「每月 10 日及 25 日」是幾號（發薪／撥款日），不是持續天數
+            if unit == "日" and re.search(r"(?:每月|次月|當月)[^。；，]{0,12}$", before):
+                unit = "號"
         elif re.search(r"(?:新臺幣|新台幣|NT\$?)$", before, re.I):
             unit = "元"
         else:

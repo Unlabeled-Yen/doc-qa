@@ -10,7 +10,7 @@ import sys
 import uvicorn
 
 from . import config, llm, store
-from .ingest import ingest
+from .ingest import ingest, ingest_batch
 from .parse import ParseError
 
 
@@ -26,12 +26,36 @@ def seed() -> None:
         return
     if not folder.is_dir():
         sys.exit(f"找不到範例資料夾 samples/{folder.name}/。")
-    for path in sorted(folder.rglob("*")):
-        if path.suffix.lower() in config.ALLOWED_EXT and path.name.lower() != "readme.md":
+    files = [
+        p
+        for p in sorted(folder.rglob("*"))
+        if p.is_file() and p.suffix.lower() in config.ALLOWED_EXT and p.name.lower() != "readme.md"
+    ]
+    total = len(files)
+    if total <= 20:
+        for path in files:
             try:
-                print(f"匯入 {path.name}：{ingest(path.name, path.read_bytes())['message']}")
+                print(f"匯入 {path.name}：{ingest(path.name, path.read_bytes())['message']}", flush=True)
             except (ParseError, llm.LLMError) as exc:
-                print(f"匯入 {path.name} 失敗：{exc}")
+                print(f"匯入 {path.name} 失敗：{exc}", flush=True)
+        return
+    print(f"首次建立「{config.KB}」索引，共 {total} 份文件（批次計算向量中）...", flush=True)
+    added = failed = 0
+    for start in range(0, total, 24):
+        batch = [(p.name, p.read_bytes()) for p in files[start : start + 24]]
+        try:
+            res = ingest_batch(batch)
+            added += sum(1 for r in res if r["status"] == "added")
+        except (ParseError, llm.LLMError):
+            for name, data in batch:
+                try:
+                    ingest(name, data)
+                    added += 1
+                except (ParseError, llm.LLMError) as exc:
+                    failed += 1
+                    print(f"匯入 {name} 失敗：{exc}", flush=True)
+        done = min(start + 24, total)
+        print(f"匯入進度：{done} / {total} 份（成功 {added}、失敗 {failed}）", flush=True)
 
 
 def warm_up() -> None:

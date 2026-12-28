@@ -4,7 +4,7 @@ import numpy as np
 
 from docqa import llm
 from docqa.answer import is_yes_no
-from docqa.conflict import _differs, judge
+from docqa.conflict import _chronological, _different_products, _differs, judge
 from docqa.meta import extract, title_key
 from docqa.search import BM25, hybrid, second_hop_query, sub_questions, tokenize
 from docqa.textnorm import facts, quantities
@@ -102,6 +102,23 @@ def test_title_only_amendment_binds_to_newest_version_when_v1_and_v2_coexist():
     assert state3["revoked"] == {1: 5, 2: 5}
 
 
+def test_fallback_reference_and_informal_email_do_not_revoke_rules():
+    rule = doc(1, "差旅費用辦法", effective_date="2026-01-01", doc_no="REG-003")
+    bad_ann = doc(2, "住宿上限調整公告", effective_date="2026-06-01", doc_no="ANN-015", status="void")
+    revoke_ann = doc(3, "撤回 ANN-015 說明公告", effective_date="2026-05-08", doc_no="ANN-016")
+    fix_ann = doc(4, "住宿上限調整公告（更正版）", effective_date="2026-06-01", doc_no="ANN-018")
+    email = doc(5, "台中住宿費誤用已撤回公告的更正", effective_date="2026-08-27", doc_no="EML-034")
+    texts = {
+        2: "修正《差旅費用辦法》第 7 條。",
+        3: "撤回 ANN-015 公告，該公告停止適用，住宿費上限恢復依《差旅費用辦法》（REG-003）現行規定辦理。",
+        4: "本公告修正《差旅費用辦法》（REG-003）第 7 條。ANN-015（2026-05-06 發布）已由 ANN-016（2026-05-08）撤回。",
+        5: "- 寄件人：甲\n- 收件人：乙\n你引用的 ANN-015 已由 ANN-016 撤回，現行依據是 ANN-018。",
+    }
+    state = resolve([rule, bad_ann, revoke_ann, fix_ann, email], texts, today="2026-12-28")
+    assert 1 not in state["revoked"] and 3 not in state["revoked"] and 4 not in state["revoked"]
+    assert [(a["source"], a["target"]) for a in state["amendments"]] == [(4, 1)]
+
+
 def test_diff_reports_only_changed_sentences():
     changes = diff("上限1800元。超過部分自付。", "上限2200元。超過部分自付。")
     assert changes == [{"old": "上限1800元。", "new": "上限2200元。"}]
@@ -185,9 +202,24 @@ def test_unit_aware_conflict_differs():
     assert _differs("討論室預約須最少滿 4 人、每次 2 小時。", "討論室預約滿 2 人、每次 2 小時。")
     assert _differs("超過 48 小時即失效。", "超過 3 天即失效。")
     assert not _differs("超過 48 小時即失效。", "超過 2 天即失效。")
-    # 條號第六條不可與每日 1 次互比；下一位指稱詞也不誤判
+    # 條號第六條不可與每日 1 次互比；下一位指稱詞、每月幾號與持續天數也不誤判
     assert not _differs("依第六條規定，逾期未歸還者暫停借閱權。", "館際互借每日限申請 1 次。")
+    assert not _differs("於每月 10 日及 25 日撥款。", "應於結束後 30 天內提出申請。")
     assert not _differs("暫置架上的物品最多保留十四天。", "逾時未取者，下一位使用者得將樣品移至暫置架。")
+    # 不同型號產品與不同明確生效日的文件不屬於「分不出新舊的矛盾」
+    assert _different_products(
+        {"title": "產品規格書 YC-VB-250"}, "DC 12-24V", {"title": "產品規格書 YC-VB-355"}, "24 VDC"
+    )
+    assert _different_products(
+        {"title": "保固"}, "YC-PS-330X 保固 36 個月", {"title": "維修"}, "YC-GW-100 保固 12 個月"
+    )
+    assert _different_products(
+        {"title": "保固"}, "防爆型產品｜YC-PS-330X｜36 個月", {"title": "合約"}, "| 配件與耗材 | AC | 6 個月 |"
+    )
+    assert not _different_products({"title": "員工手冊"}, "每 90 天更換", {"title": "資安規範"}, "每 180 天更換")
+    assert _chronological({"date": "2026-01-01"}, {"date": "2026-08-01"})
+    assert not _chronological({"date": ""}, {"date": ""})
+    assert not _chronological({"date": "2026-05-01"}, {"date": "2026-05-01"})
 
 
 def test_cycle_conflict_judge_requires_both_sentences(monkeypatch):

@@ -36,7 +36,11 @@ def _order_key(docs: list[dict]):
 
 
 NOTICE = re.compile(r"公告|通知|通告|函|更正|勘誤|撤回|撤銷|廢止|修正|修訂|調整|變更")
+INFORMAL = re.compile(r"往來信件|會議紀錄|週會紀錄|月會紀錄|專案進度|需求討論|常見問題|問答|FAQ", re.I)
+INFORMAL_BODY = re.compile(r"(?:^|\n)(?:category\s*:\s*(?:emails|meetings|projects|faq)|[-*]\s*寄件人\s*[：:])", re.I)
 TENTATIVE = re.compile(r"草案|提案|建議|討論|擬|研議|考慮")
+PAST_REVOKE = re.compile(r"已(?:由|經|遭|被)[^，。；]{0,40}(?:撤回|撤銷|廢止)|已(?:撤回|廢止)之")
+REFERENCE_ONLY = re.compile(r"(?:恢復|仍|改|請|均|續|悉)?依\s*(?:現行|本辦法|原)?\s*$")
 ANY_VERB = re.compile("|".join(p.pattern for p in (REVOKE, CORRECT, AMEND)))
 
 
@@ -55,7 +59,12 @@ def relations(docs: list[dict], texts: dict[int, str]) -> list[dict]:
     found = []
     for source in docs:
         body = source["title"] + "\n" + texts.get(source["id"], "")
-        if source.get("status") == "draft" or not ANY_VERB.search(body):
+        if (
+            source.get("status") == "draft"
+            or INFORMAL.search(source["title"])
+            or INFORMAL_BODY.search(body[:600])
+            or not ANY_VERB.search(body)
+        ):
             continue
         whole = _compact(body)
         mentioned = [
@@ -84,10 +93,28 @@ def relations(docs: list[dict], texts: dict[int, str]) -> list[dict]:
                     compact = compact.replace(key, "")
         for target_id, sentences in hits.items():
             target = by_id[target_id]
+            key, number = keys[target_id], target["doc_no"]
             # 只有公告類文件，或明確用書名號引用時，才算修改關係；提案與討論不算決議
             firm = [s for s in sentences if not TENTATIVE.search(s.replace(target["title"], ""))
                     and (is_notice or f"《{target['title']}》" in s)]  # fmt: skip
-            outside = " ".join(firm).replace(target["title"], "")
+            if not firm:
+                continue
+            # 逐小句檢查：避免把「A 停止適用，恢復依 B 辦理」誤判成撤回 B，或把「已由 X 撤回」當成新撤回令
+            active_clauses = []
+            for sent in firm:
+                for sub in re.split(r"[，,；;]", sent):
+                    if not (key in _compact(sub) or (number and number in sub)):
+                        continue
+                    if PAST_REVOKE.search(sub):
+                        continue
+                    pos = sub.find(target["title"])
+                    if pos < 0 and number:
+                        pos = sub.find(number)
+                    before = sub[:pos].rstrip("《「『(（ ") if pos >= 0 else ""
+                    if REFERENCE_ONLY.search(before):
+                        continue
+                    active_clauses.append(sub.replace(target["title"], ""))
+            outside = " ".join(active_clauses)
             if REVOKE.search(outside):
                 kind = "revoke"
             elif CORRECT.search(outside):
@@ -140,7 +167,13 @@ def resolve(docs: list[dict], texts: dict[int, str], today: str = "") -> dict:
         superseded |= {d["id"]: newest["id"] for d in family if d is not newest}
 
     active = [
-        r for r in all_relations if r["kind"] != "revoke" and r["source"] not in revoked and r["source"] not in pending
+        r
+        for r in all_relations
+        if r["kind"] != "revoke"
+        and r["source"] not in revoked
+        and r["source"] not in pending
+        and r["source"] not in void
+        and r["target"] not in void
     ]
     amendments = [r for r in active if r["target"] not in superseded]
     # 更正公告的內容要一路套到被更正公告所修改的規範上

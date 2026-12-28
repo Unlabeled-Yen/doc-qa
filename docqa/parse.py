@@ -46,6 +46,16 @@ def check_upload(filename: str, data: bytes) -> str:
     return ext
 
 
+def strip_frontmatter(lines: list[Line]) -> list[Line]:
+    """切段前移除 Markdown 開頭的 YAML frontmatter（--- ... ---），避免鍵值字串干擾檢索。"""
+    if len(lines) < 3 or lines[0][1].strip() != "---":
+        return lines
+    for i in range(1, min(len(lines), 30)):
+        if lines[i][1].strip() == "---":
+            return lines[i + 1 :] or lines
+    return lines
+
+
 def parse(filename: str, data: bytes) -> tuple[list[Line], list[str]]:
     """回傳（文字行, 提醒訊息）。"""
     ext = check_upload(filename, data)

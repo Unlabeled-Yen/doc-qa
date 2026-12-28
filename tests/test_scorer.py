@@ -9,6 +9,7 @@ def test_numbers_must_not_touch_other_digits():
     assert not has("8小時", plain("時限為 168 小時"))
     assert not has("5%", plain("扣 15%"))
     assert has("2200", plain("上限 2,200 元"))
+    assert has("-40", plain("溫度 -40.0°C 至 +60.0°C")) and has("60", plain("溫度 -40.0°C 至 +60.0°C"))
 
 
 def test_run_saves_each_question_and_resumes(tmp_path, monkeypatch):

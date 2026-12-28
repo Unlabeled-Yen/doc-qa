@@ -97,6 +97,7 @@ class Index:
             "doc_id": c["doc_id"],
             "filename": doc["filename"],
             "title": doc["title"],
+            "date": doc["effective_date"] or doc["announce_date"],
             "heading": c["heading"],
             "page": c["page"],
             "page_end": c["page_end"],

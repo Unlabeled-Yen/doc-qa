@@ -21,7 +21,8 @@ REPORT = config.ROOT / "docs" / "test-report.md"
 
 
 def plain(text: str) -> str:
-    return re.sub(r"\s|(?<=\d),(?=\d{3})", "", normalize(text))  # 「四年」和「4年」視為相同
+    cleaned = re.sub(r"\s|(?<=\d),(?=\d{3})", "", normalize(text))  # 「四年」和「4年」視為相同
+    return re.sub(r"(?<=\d)\.0+(?!\d)", "", cleaned)  # 「60.0」和「60」視為相同
 
 
 def has(option: str, text: str) -> bool:

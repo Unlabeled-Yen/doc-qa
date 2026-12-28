@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from docqa.api import app
-from docqa.ingest import ingest
+from docqa.ingest import ingest, ingest_batch
 from docqa.pipeline import answer_question
 
 V1 = "門禁管理規定\n生效日期：2025年1月1日\n第一條 登記\n訪客應提前1日登記。\n"
@@ -19,6 +19,15 @@ def says(text, *sources):
 def test_same_file_is_not_indexed_twice(app_env):
     assert add("a.txt", V1)["status"] == "added"
     assert add("copy.txt", V1)["status"] == "duplicate"
+
+
+def test_ingest_batch_deduplicates_and_indexes(app_env):
+    res = ingest_batch([("sub/a.txt", V1.encode()), ("sub/b.txt", V2.encode()), ("dup/a2.txt", V1.encode())])
+    assert [r["status"] for r in res] == ["duplicate", "added", "added"] or sorted(r["status"] for r in res) == [
+        "added",
+        "added",
+        "duplicate",
+    ]
 
 
 def test_empty_library_refuses(app_env):

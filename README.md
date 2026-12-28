@@ -10,16 +10,16 @@
 <!-- summary:start -->
 於 macOS（Apple Silicon、16GB 記憶體）、本機 Ollama（`qwen3.5:4b`＋`bge-m3`）實測：
 
-| 情境 | 岳澄感測（24 題） | 青嶼精密（26 題） |
+| 情境 | 岳澄感測（384 份文件／24 題） | 青嶼精密（14 份文件／26 題） |
 | --- | --- | --- |
 | 一般文件內容查詢 | 6 / 6 | 5 / 6 |
-| 跨文件資訊整合查詢 | 5 / 6 | 4 / 5 |
-| 文件內容衝突或版本更新（含改版、公告修改／撤回、矛盾） | 7 / 7 | 8 / 8 |
+| 跨文件資訊整合查詢 | 2 / 4 | 4 / 5 |
+| 文件內容衝突或版本更新（含改版、公告修改／撤回、矛盾） | 7 / 8 | 8 / 8 |
 | 文件中不存在答案的問題 | 5 / 5 | 6 / 6 |
-| 多輪追問 | — | 0 / 1 |
-| **合計** | **23 / 24**（中位數 9.2 秒） | **23 / 26**（中位數 9.4 秒） |
+| 多輪追問 | 0 / 1 | 0 / 1 |
+| **合計** | **20 / 24**（中位數 13.6 秒） | **23 / 26**（中位數 10.6 秒） |
 
-展示核心題（含現場匯入公告前後）各連跑 5 次全部 5 / 5 通過（40 / 40），通用規則補強後再抽驗亦全數通過。
+展示核心題與備選題（含現場匯入新公告前後）於 384 份知識庫各連跑 5 次全部 5 / 5 通過（40 / 40，中位數 6.8～10.5 秒）。
 <!-- summary:end -->
 
 題目與逐題結果見 [測試報告](docs/test-report.md)。
@@ -35,7 +35,7 @@ ollama pull bge-m3 && ollama pull qwen3.5:4b
 # 2. 安裝套件
 uv sync
 
-# 3. 啟動（第一次會自動匯入範例文件），然後開 http://127.0.0.1:8000
+# 3. 啟動（第一次會自動匯入 384 份範例文件，建立向量索引約需 2.5～3 分鐘），然後開 http://127.0.0.1:8000
 uv run python -m docqa yuecheng
 ```
 
@@ -43,13 +43,13 @@ uv run python -m docqa yuecheng
 
 | 指令 | 內容 |
 | --- | --- |
-| `uv run python -m docqa yuecheng` | 虛構公司「岳澄感測」的製造現場文件（主要展示） |
-| `uv run python -m docqa qingyu` | 虛構公司「青嶼精密」的行政規章（換一家公司也能用） |
+| `uv run python -m docqa yuecheng` | 虛構公司「岳澄感測」的 384 份企業模擬知識庫（含 8 份多頁正式規章 PDF 與 376 份 MD，涵蓋行政辦法、公告、技術通報、產品規格、FAQ、會議與信件；主要展示） |
+| `uv run python -m docqa qingyu` | 虛構公司「青嶼精密」的 14 份行政規章（驗證換一家公司也能通用） |
 | `uv run python -m docqa blank` | 空白，匯入自己的文件 |
 
-每個知識庫是 `var/` 底下獨立的 SQLite 檔，彼此不混用。加 `--reset` 清空後重新匯入範例，`--port 8001` 換埠號。
+每個知識庫是 `var/` 底下獨立的 SQLite 檔，彼此不混用。加 `--reset` 清空後重新匯入範例（岳澄 384 份知識庫重算全部向量約需 3 分鐘；日常若只想移除新匯入的單一測試檔，直接在介面左欄點「修正版本資訊 → 移除」即可秒級完成），`--port 8001` 換埠號。
 
-公司名稱與內容皆為虛構。「岳澄感測」的製造業情境構想受先前課程練習啟發，文件由本專案重新撰寫。
+公司名稱與內容皆為虛構測試資料。「岳澄感測」為自建改編之 384 份企業模擬知識庫，「青嶼精密」為第二組獨立撰寫的行政規章測試集。
 
 ## 能做什麼
 
@@ -64,8 +64,8 @@ uv run python -m docqa yuecheng
 ```bash
 uv run pytest                                                          # 單元測試，不需要 Ollama
 uv run ruff check .
-uv run python -m eval.run_eval --kb yuecheng --save eval/results/yuecheng_r4.json  # 24 題，逐題存檔並更新報告
-uv run python -m eval.run_eval --kb qingyu --save eval/results/round7.json         # 26 題（中斷可加 --resume 續跑）
+uv run python -m eval.run_eval --kb yuecheng --save eval/results/yuecheng_384.json  # 384 份知識庫 24 題，逐題存檔並更新報告
+uv run python -m eval.run_eval --kb qingyu --save eval/results/round8.json          # 第二組知識庫 26 題（中斷可加 --resume 續跑）
 uv run python -m eval.calibrate                                        # 量拒答門檻
 uv run python -m eval.scale_test                                       # 400 份假文件的速度
 ```
