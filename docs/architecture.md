@@ -22,11 +22,13 @@ flowchart TD
         T -- 是 --> N[資料不足]
         T -- 否 --> M["補上修改公告的段落"]
         M --> K["conflict.py<br/>找文件間矛盾"]
-        K --> G["answer.py<br/>模型只依段落作答"]
+        K -- 有矛盾 --> C[內容矛盾：直接並列]
+        K -- 無矛盾 --> G["answer.py<br/>模型只依段落作答"]
         G --> H["verify.py<br/>檢查引用與數字"]
         H --> P["present.py<br/>原文標示、時間軸"]
     end
     P --> UI["api.py + static/index.html<br/>三欄介面"]
+    C --> UI
     N --> UI
 ```
 
@@ -70,13 +72,21 @@ flowchart TD
 | 後端 | FastAPI | Django、Flask | 型別檢查輸入、串流進度事件都方便 |
 | 介面 | 單頁 HTML＋原生 JavaScript | React 等需要建置的工具 | 少一套工具鏈；不載入任何外部資源，沒有網路也能展示 |
 | 儲存 | SQLite | PostgreSQL、Elasticsearch | 不用另外架服務，一個檔案就是一個知識庫 |
-| 向量搜尋 | numpy 內積，全部比對 | FAISS、向量資料庫 | 4,400 段時每次提問的程式時間約 0.01 秒（`eval/scale_test.py`） |
+| 向量搜尋 | numpy 內積，全部比對 | FAISS、向量資料庫 | 4,400 段時每次提問的程式時間約 0.007 秒（`eval/scale_test.py`） |
 | 向量模型 | bge-m3（Ollama） | 雲端 embedding | 中文表現好、本機執行、文件不外傳 |
 | 生成模型 | qwen3.5:4b（Ollama） | 更大的模型 | 16GB 記憶體的筆電跑得動；可改接 OpenAI 相容服務 |
 | 關鍵字檢索 | 自寫 BM25＋中文雙字切詞 | jieba 等斷詞庫 | 不需詞庫，料號、文號整串比對 |
 | 合併排名 | RRF | 分數加權 | 兩種分數單位不同，只用名次就不必調權重 |
 | PDF | pypdfium2 | PyMuPDF | 授權寬鬆（BSD／Apache），同一套件也能把掃描頁轉成圖做 OCR |
 | 重新排序 | 不做 | cross-encoder | 失敗案例主要出在模型判斷與換句話說，重排要多裝大型套件 |
+
+## 問答輸出結構（避免小模型答反與拒答）
+
+`docqa/answer.py` 的 JSON schema 欄位刻意排成 `sentences` → `direct_answer` → `answerable` → `missing`：
+
+1. **先寫依據（`sentences`），最後判斷能不能答（`answerable`）**：4B 模型邊寫邊想，若把 `answerable` 放前面，常在讀完段落前就誤判資料不足。
+2. **是非題結論（`direct_answer`）放在依據後面**：先讓模型抄出原文門檻，再做大小比較寫出「不能／可以／需要」結論，避免還沒看到門檻就答反；程式再把通過 `verify.check()` 的 `direct_answer` 移到第一句呈現。
+3. **確定矛盾就跳過生成**：`conflict.py` 確認兩份有效文件矛盾後直接回傳並列結果，不再呼叫生成模型，省下十多秒且避免模型私自選邊。
 
 ## 什麼時候要換掉
 

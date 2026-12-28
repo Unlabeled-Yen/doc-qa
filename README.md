@@ -8,6 +8,18 @@
 ## 四種情境實測
 
 <!-- summary:start -->
+於 macOS（Apple Silicon、16GB 記憶體）、本機 Ollama（`qwen3.5:4b`＋`bge-m3`）實測：
+
+| 情境 | 岳澄感測（24 題） | 青嶼精密（26 題） |
+| --- | --- | --- |
+| 一般文件內容查詢 | 6 / 6 | 5 / 6 |
+| 跨文件資訊整合查詢 | 5 / 6 | 4 / 5 |
+| 文件內容衝突或版本更新（含改版、公告修改／撤回、矛盾） | 7 / 7 | 8 / 8 |
+| 文件中不存在答案的問題 | 5 / 5 | 6 / 6 |
+| 多輪追問 | — | 0 / 1 |
+| **合計** | **23 / 24**（中位數 8.7 秒） | **23 / 26**（中位數 8.3 秒） |
+
+展示核心題（含現場匯入公告前後）各連跑 5 次全部 5 / 5 通過，耗時中位數 1.5～9.7 秒。
 <!-- summary:end -->
 
 題目與逐題結果見 [測試報告](docs/test-report.md)。
@@ -50,12 +62,12 @@ uv run python -m docqa yuecheng
 ## 測試與評測
 
 ```bash
-uv run pytest                                  # 單元測試，不需要 Ollama
+uv run pytest                                                          # 單元測試，不需要 Ollama
 uv run ruff check .
-uv run python -m eval.run_eval --kb yuecheng   # 24 題，結果寫入 docs/test-report.md
-uv run python -m eval.run_eval --kb qingyu     # 26 題
-uv run python -m eval.calibrate                # 量拒答門檻
-uv run python -m eval.scale_test               # 400 份假文件的速度
+uv run python -m eval.run_eval --kb yuecheng --save eval/results/yuecheng_r3.json  # 24 題，逐題存檔並更新報告
+uv run python -m eval.run_eval --kb qingyu --save eval/results/round6.json         # 26 題（中斷可加 --resume 續跑）
+uv run python -m eval.calibrate                                        # 量拒答門檻
+uv run python -m eval.scale_test                                       # 400 份假文件的速度
 ```
 
 ## 常見問題
