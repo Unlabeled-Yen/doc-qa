@@ -36,6 +36,11 @@ def test_repeated_header_and_page_numbers_are_removed():
     assert _drop_headers_footers(pages) == [["內容1"], ["內容2"], ["內容3"]]
 
 
+def test_single_page_internal_rules_banner_is_removed():
+    pages = [["市立圖書館 內部規章", "館際互借辦法", "第一條 申請資格", "讀者皆可申請。"]]
+    assert _drop_headers_footers(pages) == [["館際互借辦法", "第一條 申請資格", "讀者皆可申請。"]]
+
+
 def test_wrapped_lines_are_joined_but_headings_are_not():
     full = "出差人員應於返回之日起十日內檢附單據於費用系統送出核銷"
     lines = _join_wrapped([["第七條 核銷期限", full, "申請。", "第八條 簽核權限"]])

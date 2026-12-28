@@ -345,7 +345,8 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     lap("versions")
     related = {frozenset((a["source"], a["target"])) for a in state["amendments"]}
     related |= {frozenset((a["source"], a["via"])) for a in state["amendments"] if "via" in a}
-    pool = [p for p in passages if p["role"] in ("retrieved", "second_hop")]
+    revokers = set(state["revoked"].values()) - {a["source"] for a in state["amendments"]}
+    pool = [p for p in passages if p["role"] in ("retrieved", "second_hop") and p["doc_id"] not in revokers]
     conflicts = unordered_conflicts(index, passages)
     confirmed, used = conflict.judge(standalone, conflict.candidates(pool, query_vector, related))
     count(used)
@@ -379,7 +380,7 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     checked = verify.check(raw_sentences, passages, standalone)
     good = verify.usable(checked)
     direct = str(reply.get("direct_answer", "")).strip()
-    if direct and good and not any(direct in s["text"] for s in good):
+    if direct and answer.is_yes_no(standalone) and good and not any(direct in s["text"] for s in good):
         lead_sources = list(dict.fromkeys(n for s in good for n in s["sources"]))
         lead = verify.check([{"text": direct, "sources": lead_sources}], passages, standalone)
         if verify.usable(lead):

@@ -82,9 +82,8 @@ def extract(filename: str, lines: list[Line]) -> dict:
             title = candidate
             break
     subject = next((t for t in head if re.match(r"^\s*(主旨|主題)\s*[:：]", t)), "")
-    if title_key(title) in {"公告", "通知", "通告", ""} or title.endswith(("公司公告", "部公告")):
-        if subject:
-            title = re.split(r"[:：]", subject, maxsplit=1)[1].strip().rstrip("。")[:60]
+    if subject and (title_key(title) in {"公告", "通知", "通告", ""} or title.endswith(("公告", "通知", "通告"))):
+        title = re.split(r"[:：]", subject, maxsplit=1)[1].strip().rstrip("。")[:60]
 
     version = ""
     for source in [title, *head, Path(filename).stem]:

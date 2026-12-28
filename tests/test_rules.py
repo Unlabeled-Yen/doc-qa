@@ -2,10 +2,12 @@
 
 import numpy as np
 
-from docqa.conflict import _differs
+from docqa import llm
+from docqa.answer import is_yes_no
+from docqa.conflict import _differs, judge
 from docqa.meta import extract, title_key
 from docqa.search import BM25, hybrid, second_hop_query, sub_questions, tokenize
-from docqa.textnorm import facts
+from docqa.textnorm import facts, quantities
 from docqa.verify import check
 from docqa.versions import diff, resolve
 
@@ -139,3 +141,60 @@ def test_second_hop_uses_lines_mentioning_the_code():
 def test_reference_words_are_not_numbers():
     assert facts("下一位使用者") == set() and facts("同一天") == set()
     assert facts("一天前") == {"1"} and facts("測試一次") == {"1"}
+
+
+def test_announcement_subject_used_for_any_unit_notice():
+    lines = [(1, "市立圖書館 讀者服務組公告"), (1, "公告編號：LIB-2026-01"), (1, "主旨：修正借閱辦法第三條")]
+    meta1 = extract("a.txt", lines)
+    assert meta1["title"] == "修正借閱辦法第三條" and meta1["doc_no"] == "LIB-2026-01"
+
+    revoke_lines = [(1, "市立圖書館 讀者服務組公告"), (1, "主旨：撤回 LIB-2026-01 公告"), (1, "公告日期：2026-04-01")]
+    meta2 = extract("b.txt", revoke_lines)
+    assert meta2["title"] == "撤回 LIB-2026-01 公告"
+
+    rule = doc(1, "借閱辦法", effective_date="2026-01-01")
+    amend = doc(2, meta1["title"], announce_date="2026-03-01", doc_no=meta1["doc_no"])
+    revoke = doc(3, meta2["title"], announce_date="2026-04-01")
+    texts = {2: "修正《借閱辦法》第三條，借期改為 30 日。", 3: "撤回 LIB-2026-01 公告，恢復原規定。"}
+    state = resolve([rule, amend, revoke], texts, today="2026-06-01")
+    assert state["revoked"] == {2: 3} and state["amendments"] == []
+
+
+def test_unit_aware_conflict_differs():
+    assert quantities("最少滿 4 人、每次 2 小時。") == {"人": {"4"}, "小時": {"2"}}
+    assert _differs("討論室預約須最少滿 4 人、每次 2 小時。", "討論室預約滿 2 人、每次 2 小時。")
+    assert _differs("超過 48 小時即失效。", "超過 3 天即失效。")
+    assert not _differs("超過 48 小時即失效。", "超過 2 天即失效。")
+    # 條號第六條不可與每日 1 次互比；下一位指稱詞也不誤判
+    assert not _differs("依第六條規定，逾期未歸還者暫停借閱權。", "館際互借每日限申請 1 次。")
+    assert not _differs("暫置架上的物品最多保留十四天。", "逾時未取者，下一位使用者得將樣品移至暫置架。")
+
+
+def test_cycle_conflict_judge_requires_both_sentences(monkeypatch):
+    def fake_chat(system, user, schema):
+        return {"answers": "句子：圖書" in user}, {"input": 10, "output": 2}
+
+    monkeypatch.setattr(llm, "chat_json", fake_chat)
+    pa = {"n": 1, "doc_id": 1, "context": "《圖書借閱辦法》"}
+    pb = {"n": 2, "doc_id": 2, "context": "《平板借用辦法》"}
+    pairs = [(pa, "圖書逾期每日收取滯納金 10 元。", pb, "平板逾期每小時收取滯納金 30 元。")]
+    confirmed, _ = judge("圖書逾期一天罰多少錢？", pairs)
+    assert confirmed == []
+
+
+def test_yes_no_question_detection():
+    for q in [
+        "氣瓶錶頭剩 1.2 MPa 還能繼續用嗎？",
+        "零件放超過時間了，領班叫人烤一烤就能直接上線嗎？",
+        "這台機器能不能自己操作？",
+        "預約討論室是否需要證件？",
+        "這樣做行不行？",
+    ]:
+        assert is_yes_no(q), q
+    for q in [
+        "一件收多少處理費？",
+        "料號 SN-DIE-5583-A 那顆晶片，袋子打開以後最久能在線上放多久？",
+        "出差住飯店一個晚上最多能報多少？",
+        "這張證件還能借幾本書？",
+    ]:
+        assert not is_yes_no(q), q

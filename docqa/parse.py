@@ -30,7 +30,9 @@ HEADING = re.compile(
 ITEM = re.compile(r"^([（(][一二三四五六七八九十\d]+[）)]|\d+\s*[.、)）](?!\d)|[-*•●○‧・|])")
 FIELD = re.compile(r"^[^，。；：:]{1,8}[：:]")  # 「生效日期：…」這類欄位行
 END = "。！？；：!?;:"
-BANNER = re.compile(r"內部文件|禁止外流|機密文件|版權所有|請勿翻印|Confidential", re.I)
+BANNER = re.compile(
+    r"內部文件|內部規章|內部規範|內部資料|僅供內部|禁止外流|機密文件|版權所有|請勿翻印|Confidential", re.I
+)
 
 
 def check_upload(filename: str, data: bytes) -> str:

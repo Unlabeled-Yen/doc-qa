@@ -92,6 +92,11 @@ def test_direct_answer_is_prepended_and_verified(app_env):
     result2 = answer_question("提前半日登記可以嗎？")
     assert not any("9日" in s["text"] for s in result2["sentences"])
 
+    # 非是非問句（例如「多少」「幾天」）即使模型填了 direct_answer 也不前置
+    app_env["reply"]["direct_answer"] = "需要，提前1日登記。"
+    result3 = answer_question("訪客要提前幾天登記？")
+    assert not result3["sentences"][0]["text"].startswith("需要")
+
 
 def test_api_stream_reports_stages(app_env):
     add("a.txt", V1)
