@@ -140,6 +140,8 @@ export interface SourceRank {
   vector_score: number;
   bm25_rank: number | null;
   bm25_score: number;
+  rerank_score?: number | null;
+  rerank_rank?: number | null;
 }
 
 export type SourceRole =
@@ -207,6 +209,7 @@ export interface TraceInfo {
   chunks: number;
   route?: string;
   route_mode?: string;
+  rerank?: string;
   sent_to_model: number[];
   checks: string[];
   rules: string[];

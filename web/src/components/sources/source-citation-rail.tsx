@@ -179,14 +179,24 @@ function SourceCard({
           </p>
         </div>
 
-        <span
-          className={cn(
-            "shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium",
-            ROLE_STYLES[source.role]
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          {typeof source.rank?.rerank_rank === "number" && (
+            <span className="tabular-nums shrink-0 rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800 dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-200">
+              精排 #{source.rank.rerank_rank}
+              {typeof source.rank.rerank_score === "number"
+                ? ` · ${source.rank.rerank_score.toFixed(2)}`
+                : ""}
+            </span>
           )}
-        >
-          {getRoleLabel(source.role, source.n)}
-        </span>
+          <span
+            className={cn(
+              "shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium",
+              ROLE_STYLES[source.role]
+            )}
+          >
+            {getRoleLabel(source.role, source.n)}
+          </span>
+        </div>
       </div>
 
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground tabular-nums">
