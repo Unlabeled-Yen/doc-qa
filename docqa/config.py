@@ -28,6 +28,9 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "").rstrip("/")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
+LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
+LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "180"))
+PURE_RAG = os.getenv("DOCQA_PURE_RAG", "").lower() in ("1", "true", "yes")
 
 # 知識庫：一個名稱一個 SQLite 檔，彼此完全分開
 KNOWLEDGE_BASES = {

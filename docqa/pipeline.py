@@ -287,7 +287,10 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
     index = Index.current()
     state = index.state
     active = index.active_ids
-    route_mode, route_reason = wiki.route(standalone)
+    if config.PURE_RAG:
+        route_mode, route_reason = "rag_only", "純 RAG 模式（已停用上層 Wiki 路由）"
+    else:
+        route_mode, route_reason = wiki.route(standalone)
     trace = {
         "query": standalone,
         "documents": len(index.docs),
@@ -318,7 +321,7 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         return {"type": "result", "result": result}
 
     override_rules: list[str] = []
-    if not active and wiki.WikiIndex.current() is None:
+    if not active and (config.PURE_RAG or wiki.WikiIndex.current() is None):
         yield finish("insufficient", missing="目前沒有任何可查詢的文件，請先匯入。")
         return
     queries = [standalone, *search.sub_questions(standalone)]
@@ -346,7 +349,12 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
             trace["checks"].append("問題含編號：用第一輪找到的內容再檢索一次")
 
     # 2. 上層：架構分流檢索（LLM Wiki 主題彙整頁＋ERP 統計摘要頁）＋ Delta Override 裁決
-    wiki_passages, override_rules, backing_doc_ids = wiki.retrieve_wiki(standalone, query_vector, route_mode, index)
+    if config.PURE_RAG:
+        wiki_passages, override_rules, backing_doc_ids = [], [], set()
+    else:
+        wiki_passages, override_rules, backing_doc_ids = wiki.retrieve_wiki(
+            standalone, query_vector, route_mode, index
+        )
     if wiki_passages:
         trace["checks"].append(f"上層 Wiki 命中 {len(wiki_passages)} 段彙整知識頁")
     if override_rules:

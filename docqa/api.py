@@ -96,6 +96,10 @@ class Meta(BaseModel):
     status: str | None = Field(default=None, pattern=r"^(void|draft)?$")
 
 
+class ModelSwitch(BaseModel):
+    model: str = Field(default="", max_length=120)
+
+
 def _upload_dir() -> Path:
     base_dir = config.DB_DIR if config.DB_DIR != config.ROOT / "var" else config.DB_PATH.parent
     return base_dir / "uploads" / config.KB
@@ -270,6 +274,31 @@ def info():
         "active_chunk_count": len(index.active_ids),
         "starters": starters,
     }
+
+
+@app.get("/api/models")
+def models():
+    return {
+        "current": config.LLM_MODEL,
+        "provider": config.LLM_PROVIDER,
+        "models": llm.list_ollama_models(),
+    }
+
+
+@app.post("/api/model")
+def switch_model(body: ModelSwitch):
+    target = body.model.strip()
+    if not target:
+        raise HTTPException(status_code=400, detail="請指定要切換的模型名稱")
+    if config.LLM_PROVIDER == "ollama":
+        available = [m["name"] for m in llm.list_ollama_models()]
+        if not _model_installed(target, available):
+            raise HTTPException(status_code=400, detail=f"找不到可用的本機模型：{target}")
+    old_model = config.LLM_MODEL
+    if old_model and old_model != target and config.LLM_PROVIDER == "ollama":
+        llm.unload_model(old_model)
+    config.LLM_MODEL = target
+    return info()
 
 
 @app.get("/api/health")

@@ -72,8 +72,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m docqa")
     parser.add_argument("kb", nargs="?", default=config.KB, help="知識庫名稱（預設 blank）")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--model", help="覆寫預設推理模型（例如 qwen3:8b）")
     parser.add_argument("--reset", action="store_true", help="清空這個知識庫後重新匯入範例（回到初始狀態）")
     args = parser.parse_args()
+    if args.model:
+        config.LLM_MODEL = args.model.strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", args.kb):
         sys.exit("知識庫名稱只能用英數字、底線和連字號。")
     use(args.kb)

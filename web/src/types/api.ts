@@ -36,6 +36,19 @@ export interface HealthStatus {
   message: string;
 }
 
+export interface ModelOption {
+  name: string;
+  size_gb: number;
+  is_embed: boolean;
+  active: boolean;
+}
+
+export interface ModelsResponse {
+  current: string;
+  provider: string;
+  models: ModelOption[];
+}
+
 export type DocCategory =
   | "active"
   | "amended"
