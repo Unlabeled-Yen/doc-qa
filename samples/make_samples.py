@@ -2,7 +2,7 @@
 
 執行：uv run python samples/make_samples.py
 PDF 需要一個繁體中文 TrueType 字型，預設用 macOS 內建的 Arial Unicode；
-其他系統請用環境變數 FONT_PATH 指定。產出的檔案已放在 samples/docs/，一般使用不必重跑。
+其他系統請用環境變數 FONT_PATH 指定。產出的檔案已放在 samples/qingyu/，一般使用不必重跑。
 """
 
 import os
@@ -13,7 +13,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
-OUT = Path(__file__).parent / "docs"
+OUT = Path(__file__).parent / "qingyu"
 FONT_PATH = os.getenv("FONT_PATH", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
 COMPANY = "青嶼精密股份有限公司（虛構）"
 
@@ -209,7 +209,7 @@ def main() -> None:
     }
     for name, body in texts.items():
         (OUT / name).write_text(body, encoding="utf-8")
-    print(f"已產生 {len(list(OUT.iterdir()))} 份文件於 samples/docs/")
+    print(f"已產生 {len(list(OUT.iterdir()))} 份文件於 samples/qingyu/")
 
 
 if __name__ == "__main__":

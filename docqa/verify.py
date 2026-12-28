@@ -3,7 +3,14 @@
 兩道檢查：引用編號必須真的存在；句子裡的數字、日期、金額必須出現在它引用的段落。
 """
 
+import re
+
 from .textnorm import facts
+
+# 「1. …」「(2)」「[資料3]」這類是編號，不是文件裡的數值
+MARKERS = re.compile(
+    r"(?:^|(?<=[。；：\n]))\s*[（(]?\d{1,2}(?:[）)、]|\.(?!\d))|[\[【（(]\s*(?:資料|來源|編號)[^\]】）)]*[\]】）)]|\[\d+\]|資料\s*(?:編號\s*)?\d+"
+)
 
 
 def check(sentences: list[dict], passages: list[dict], question: str) -> list[dict]:
@@ -16,7 +23,7 @@ def check(sentences: list[dict], passages: list[dict], question: str) -> list[di
         if not text:
             continue
         sources = [n for n in dict.fromkeys(item.get("sources", [])) if n in by_number]
-        needed = facts(text) - asked
+        needed = facts(MARKERS.sub(" ", text)) - asked
         have = set().union(*(facts(by_number[n]) for n in sources)) if sources else set()
         missing = needed - have
         if missing:  # 模型標錯編號時，若別段確實寫了，改引用那一段

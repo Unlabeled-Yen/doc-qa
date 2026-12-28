@@ -17,7 +17,7 @@ from .chunk import Chunk
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS docs(
   id INTEGER PRIMARY KEY, filename TEXT, sha256 TEXT UNIQUE, title TEXT, version TEXT,
-  effective_date TEXT, announce_date TEXT, doc_no TEXT, notes TEXT,
+  effective_date TEXT, announce_date TEXT, doc_no TEXT, status TEXT DEFAULT '', notes TEXT,
   created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS chunks(
   id INTEGER PRIMARY KEY, doc_id INTEGER, seq INTEGER, heading TEXT, clause INTEGER,
@@ -25,8 +25,9 @@ CREATE TABLE IF NOT EXISTS chunks(
 CREATE TABLE IF NOT EXISTS logs(
   id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP, question TEXT, status TEXT,
   timing TEXT, tokens TEXT);
+CREATE TABLE IF NOT EXISTS revision(n INTEGER);
 """
-META_FIELDS = ("title", "version", "effective_date", "announce_date", "doc_no")
+META_FIELDS = ("title", "version", "effective_date", "announce_date", "doc_no", "status")
 
 
 @contextmanager
@@ -40,6 +41,18 @@ def connect():
             yield connection
     finally:
         connection.close()
+
+
+def _bump(db) -> None:
+    """文件有任何變動就記一次，讓問答端知道快取要重建。"""
+    db.execute("INSERT INTO revision(n) VALUES (abs(random()))")
+    db.execute("DELETE FROM revision WHERE rowid < (SELECT max(rowid) FROM revision)")
+
+
+def revision() -> int:
+    with connect() as db:
+        row = db.execute("SELECT n FROM revision").fetchone()
+    return row["n"] if row else 0
 
 
 def digest(data: bytes) -> str:
@@ -57,8 +70,8 @@ def add_document(
 ) -> int:
     with connect() as db:
         cursor = db.execute(
-            "INSERT INTO docs(filename,sha256,title,version,effective_date,announce_date,doc_no,notes) "
-            "VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO docs(filename,sha256,title,version,effective_date,announce_date,doc_no,status,notes) "
+            "VALUES(?,?,?,?,?,?,?,?,?)",
             (filename, sha256, *(meta[f] for f in META_FIELDS), json.dumps(notes, ensure_ascii=False)),
         )
         doc_id = cursor.lastrowid
@@ -69,6 +82,7 @@ def add_document(
                 for i, (c, v) in enumerate(zip(chunks, vectors, strict=True))
             ],
         )
+        _bump(db)
     return doc_id
 
 
@@ -88,12 +102,14 @@ def update_meta(doc_id: int, fields: dict) -> None:
     with connect() as db:
         assignments = ",".join(f"{k}=?" for k in changes)  # 欄位名稱來自固定清單
         db.execute(f"UPDATE docs SET {assignments} WHERE id=?", (*changes.values(), doc_id))
+        _bump(db)
 
 
 def delete_document(doc_id: int) -> None:
     with connect() as db:
         db.execute("DELETE FROM chunks WHERE doc_id=?", (doc_id,))
         db.execute("DELETE FROM docs WHERE id=?", (doc_id,))
+        _bump(db)
 
 
 def load_chunks() -> tuple[list[dict], np.ndarray]:

@@ -35,30 +35,52 @@ def _order_key(docs: list[dict]):
     return None
 
 
+NOTICE = re.compile(r"公告|通知|通告|函|更正|勘誤|撤回|撤銷|廢止|修正|修訂|調整|變更")
+TENTATIVE = re.compile(r"草案|提案|建議|討論|擬|研議|考慮")
+ANY_VERB = re.compile("|".join(p.pattern for p in (REVOKE, CORRECT, AMEND)))
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"[\W_]", "", unicodedata.normalize("NFKC", text)).lower()
+
+
 def relations(docs: list[dict], texts: dict[int, str]) -> list[dict]:
-    """找出「文件 A 撤回／更正／修正 文件 B」。texts 是每份文件的全文。"""
+    """找出「文件 A 撤回／更正／修正 文件 B」。texts 是每份文件的全文。
+
+    文件很多時不能兩兩逐句比：先跳過沒有關係用語的文件，再用子字串挑出「可能提到」的對象。
+    """
     keys = {d["id"]: title_key(d["title"]) for d in docs}
+    by_id = {d["id"]: d for d in docs}
+    ordered = sorted(docs, key=lambda d: -len(keys[d["id"]]))  # 長標題先比
     found = []
     for source in docs:
-        sentences = split_sentences(source["title"] + "\n" + texts.get(source["id"], ""))
+        body = source["title"] + "\n" + texts.get(source["id"], "")
+        if source.get("status") == "draft" or not ANY_VERB.search(body):
+            continue
+        whole = _compact(body)
+        mentioned = [
+            t for t in ordered
+            if keys[t["id"]] != keys[source["id"]] and len(keys[t["id"]]) >= 4
+            and (keys[t["id"]] in whole or (t["doc_no"] and t["doc_no"] in body))
+        ]  # fmt: skip
+        if not mentioned:
+            continue
+        is_notice = bool(NOTICE.search(source["title"]))
         hits: dict[int, list[str]] = {}
-        for sentence in sentences:
-            compact = re.sub(r"[\W_]", "", unicodedata.normalize("NFKC", sentence)).lower()
-            # 先比長標題：「更正〈修正差旅辦法公告〉」指的是那則公告，不是差旅辦法
-            for target in sorted(docs, key=lambda d: -len(keys[d["id"]])):
-                key = keys[target["id"]]
-                if target["id"] == source["id"] or key == keys[source["id"]] or len(key) < 4:
-                    continue
-                number = target["doc_no"]
-                by_number = bool(number) and number in sentence
-                if key in compact or by_number:
+        for sentence in split_sentences(body):
+            compact = _compact(sentence)
+            # 「更正〈修正差旅辦法公告〉」指的是那則公告，不是差旅辦法，所以比到就從句子拿掉
+            for target in mentioned:
+                key, number = keys[target["id"]], target["doc_no"]
+                if key in compact or (number and number in sentence):
                     compact = compact.replace(key, "")
                     hits.setdefault(target["id"], []).append(sentence)
-        for target_id, mentions in hits.items():
-            target = next(d for d in docs if d["id"] == target_id)
-            joined = " ".join(mentions)
-            # 標題本身的關係用語（例如「修正〇〇辦法」）不能算進被提到文件的名稱裡
-            outside = joined.replace(target["title"], "")
+        for target_id, sentences in hits.items():
+            target = by_id[target_id]
+            # 只有公告類文件，或明確用書名號引用時，才算修改關係；提案與討論不算決議
+            firm = [s for s in sentences if not TENTATIVE.search(s.replace(target["title"], ""))
+                    and (is_notice or f"《{target['title']}》" in s)]  # fmt: skip
+            outside = " ".join(firm).replace(target["title"], "")
             if REVOKE.search(outside):
                 kind = "revoke"
             elif CORRECT.search(outside):
@@ -71,21 +93,10 @@ def relations(docs: list[dict], texts: dict[int, str]) -> list[dict]:
             target_date = target["effective_date"] or target["announce_date"]
             if source_date and target_date and source_date < target_date:
                 continue  # 比目標還舊的公告不可能修改它
-            clauses = {
-                chinese_to_int(n)
-                for n in re.findall(
-                    r"第\s*([一二三四五六七八九十百零〇\d]+)\s*條", texts.get(source["id"], "") + source["title"]
-                )
-            }
-            found.append(
-                {
-                    "source": source["id"],
-                    "target": target_id,
-                    "kind": kind,
-                    "clauses": sorted(c for c in clauses if c),
-                    "date": source_date,
-                }
-            )
+            numbers = re.findall(r"第\s*([一二三四五六七八九十百零〇\d]+)\s*[條點]", body)
+            clauses = sorted({c for n in numbers if (c := chinese_to_int(n))})
+            found.append({"source": source["id"], "target": target_id, "kind": kind,
+                          "clauses": clauses, "date": source_date})  # fmt: skip
     return found
 
 
@@ -102,11 +113,13 @@ def resolve(docs: list[dict], texts: dict[int, str], today: str = "") -> dict:
     today = today or date.today().isoformat()
     pending = {d["id"] for d in docs if d["effective_date"] > today}
     all_relations = relations(docs, texts)
+    drafts = {d["id"] for d in docs if d.get("status") == "draft"}
+    void = {d["id"] for d in docs if d.get("status") == "void"}
     revoked = {r["target"]: r["source"] for r in all_relations if r["kind"] == "revoke" and r["source"] not in pending}
 
     families: dict[str, list[dict]] = {}
     for doc in docs:
-        if doc["id"] not in pending and doc["id"] not in revoked:
+        if doc["id"] not in pending and doc["id"] not in revoked and not doc.get("status"):
             families.setdefault(title_key(doc["title"]) or str(doc["id"]), []).append(doc)
     superseded, unordered = {}, []
     for family in families.values():
@@ -138,6 +151,8 @@ def resolve(docs: list[dict], texts: dict[int, str], today: str = "") -> dict:
     amendments.sort(key=lambda r: r["date"])
     return {
         "superseded": superseded,
+        "drafts": drafts,
+        "void": void,
         "pending": pending,
         "revoked": revoked,
         "amendments": amendments,

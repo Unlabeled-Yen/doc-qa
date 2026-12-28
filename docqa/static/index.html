@@ -5,80 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>智慧文件問答與知識檢索系統</title>
 <style>
-  :root { --line:#d9dee5; --ink:#1d2733; --mute:#5d6b7a; --accent:#1d5c8a; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.65 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:#f4f6f8; }
-  header { background:var(--accent); color:#fff; padding:10px 20px; font-size:18px; font-weight:600; }
-  main { display:grid; grid-template-columns: 370px 1fr; gap:16px; padding:16px; max-width:1280px; margin:0 auto; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
-  section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:12px; }
-  h2 { font-size:15px; margin:0 0 8px; }
-  button { font:inherit; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; padding:5px 12px; cursor:pointer; }
-  button.plain { background:#fff; color:var(--accent); }
+  :root { --ink:#1d2b2a; --sub:#566462; --line:#d5dcda; --bg:#f3f5f4; --act:#1f5f5b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.65 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--act); color:#fff; padding:8px 16px; font-size:16px; font-weight:600; }
+  .kb { background:#fff; color:var(--act); border-radius:5px; padding:1px 10px; font-size:13px; }
+  main { display:grid; grid-template-columns:270px minmax(0,1fr) 370px; height:calc(100vh - 43px); }
+  .pane { overflow-y:auto; padding:14px; background:#fff; min-width:0; overflow-wrap:anywhere; }
+  .pane + .pane { border-left:1px solid var(--line); }
+  @media (max-width:900px) { main { display:block; height:auto; } .pane { overflow:visible; border-bottom:1px solid var(--line); } }
+  h2 { font-size:13px; color:var(--sub); margin:0 0 8px; }
+  h3 { font-size:14px; margin:16px 0 6px; }
+  p { margin:0 0 8px; }
+  button { font:inherit; border:1px solid var(--act); background:var(--act); color:#fff; border-radius:6px; padding:5px 12px; cursor:pointer; }
+  button.plain { background:#fff; color:var(--act); }
   button:disabled { opacity:.5; cursor:wait; }
-  input[type=text], input[type=date], textarea { font:inherit; border:1px solid var(--line); border-radius:6px; padding:6px 8px; width:100%; }
-  .muted { color:var(--mute); font-size:13px; }
-  .doc { border-top:1px solid var(--line); padding:8px 0; overflow-wrap:anywhere; }
-  .tag { display:inline-block; font-size:12px; background:#eef2f6; border-radius:4px; padding:0 6px; margin:2px 4px 0 0; }
-  .badge { display:inline-block; font-weight:700; border-radius:6px; padding:3px 12px; margin-bottom:8px; border:2px solid; }
-  .grounded { color:#1b6e3a; background:#e8f5ec; border-color:#1b6e3a; }
-  .version { color:#7a5200; background:#fff4d6; border-color:#b7821a; }
-  .conflict { color:#a3261c; background:#fdecea; border-color:#c0392b; }
-  .insufficient { color:#4a5563; background:#eceff2; border-color:#7b8794; }
-  .cite { font-size:12px; padding:0 6px; margin-left:3px; vertical-align:super; }
+  button:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid #111; outline-offset:2px; }
+  input[type=text], input[type=date], select, textarea { font:inherit; border:1px solid #93a5a2; border-radius:6px; padding:6px 8px; width:100%; }
+  .muted { color:var(--sub); font-size:12px; }
+  .drop { display:block; border:1px dashed #93a5a2; border-radius:6px; padding:12px; text-align:center; cursor:pointer; margin-bottom:8px; }
+  .drop.over { background:#e6efee; }
+  .doc { padding:7px 0; border-top:1px solid var(--line); }
+  .tag { display:inline-block; font-size:12px; background:#eef2f1; border-radius:4px; padding:0 6px; margin:2px 4px 0 0; }
+  .q { background:var(--bg); border-radius:6px; padding:8px 12px; margin-bottom:10px; }
+  .st { display:inline-block; font-weight:700; padding:3px 12px; border-radius:5px; margin-bottom:8px; }
+  .grounded { background:#dcefe3; color:#175232; } .version { background:#dde8f7; color:#1c447c; }
+  .conflict { background:#fbe4d5; color:#823909; } .insufficient { background:#e4e7e6; color:#3b4745; }
+  .big { font-size:17px; font-weight:600; line-height:1.55; }
+  .cite { font-size:11px; padding:0 5px; margin:0 2px; vertical-align:super; line-height:1.5; }
   .warn { background:#fff4d6; }
-  .pair { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:8px 0; }
-  .box { border:1px solid var(--line); border-radius:6px; padding:8px 10px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .source { border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-top:8px; overflow-wrap:anywhere; }
-  .source.on { border-color:var(--accent); box-shadow:0 0 0 2px #1d5c8a44; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .box { border:1px solid var(--line); border-radius:6px; padding:8px 10px; white-space:pre-wrap; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  details { border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+  summary { cursor:pointer; color:var(--sub); }
+  .source { border:1px solid var(--line); border-radius:6px; padding:8px 10px; margin-bottom:8px; }
+  .source.on { border-color:var(--act); box-shadow:0 0 0 2px #1f5f5b66; }
   .source pre { white-space:pre-wrap; font:inherit; margin:4px 0 0; }
-  #progress::before { content:""; display:inline-block; width:12px; height:12px; margin-right:8px; border:2px solid var(--accent); border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-1px; }
-  #progress:empty::before { display:none; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  details summary { cursor:pointer; }
+  mark { background:#fff0a8; color:inherit; }
+  .stages { list-style:none; padding:0; margin:8px 0; }
+  .stages li::before { content:"○ "; } .stages li.done::before { content:"✓ "; } .stages li.now { font-weight:700; } .stages li.now::before { content:"▶ "; }
+  .askbar { position:sticky; bottom:-14px; background:#fff; padding:10px 0 14px; border-top:1px solid var(--line); margin-top:14px; }
 </style>
 </head>
 <body>
-<header>智慧文件問答與知識檢索系統</header>
+<header>智慧文件問答與知識檢索系統　<span id="kb" class="kb"></span></header>
 <main>
-  <div>
-    <section>
-      <h2>1. 匯入文件</h2>
-      <input type="file" id="files" multiple accept=".pdf,.txt,.md" aria-label="選擇文件">
-      <p class="muted">PDF、TXT、MD，單檔 10 MB 以內。</p>
-      <button id="upload">匯入</button>
-      <div id="upload-result" role="status"></div>
-    </section>
-    <section>
-      <h2>2. 文件清單 <span id="doc-count" class="muted"></span></h2>
-      <div id="docs"></div>
-    </section>
+  <div class="pane">
+    <h2>文件 <span id="doc-count"></span></h2>
+    <label class="drop" id="drop">拖曳或點此選擇檔案（可多選）<br><span class="muted">PDF、TXT、MD，單檔 10 MB 以內</span>
+      <input type="file" id="files" multiple accept=".pdf,.txt,.md" hidden></label>
+    <div id="upload-result" role="status"></div>
+    <input type="text" id="filter" placeholder="篩選文件" aria-label="篩選文件">
+    <div id="docs"></div>
   </div>
-  <div>
-    <section>
-      <h2>3. 提問</h2>
-      <textarea id="question" rows="2" maxlength="300" placeholder="用自己的話問就可以。Enter 送出，Shift+Enter 換行。" aria-label="問題"></textarea>
-      <p>
-        <button id="ask">送出問題</button>
-        <button id="reset" class="plain">開始新對話</button>
-        <span id="turns" class="muted"></span>
-      </p>
-      <div id="progress" role="status"></div>
-    </section>
-    <section id="answer-card" hidden>
-      <h2>4. 回答</h2>
-      <div id="answer" aria-live="polite"></div>
-    </section>
-    <section id="source-card" hidden>
-      <h2>5. 來源與檢索結果</h2>
-      <p class="muted">點回答裡的編號可跳到原文。名次：向量（意思相近）與 BM25（字面相同），以 RRF 合併。</p>
-      <div id="sources"></div>
-    </section>
+  <div class="pane">
+    <div id="answer" aria-live="polite"><p class="muted">匯入文件後，在下方用自己的話提問。</p></div>
+    <div class="askbar">
+      <textarea id="question" rows="2" maxlength="300" placeholder="輸入問題，Enter 送出，Shift+Enter 換行" aria-label="問題"></textarea>
+      <button id="ask">提問</button>
+      <button id="reset" class="plain">開始新對話</button>
+      <span id="turns" class="muted"></span>
+    </div>
+  </div>
+  <div class="pane">
+    <h2>來源原文</h2>
+    <div id="sources"><p class="muted">回答後，這裡會顯示引用的原文，黃底是被引用的字句。</p></div>
   </div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-let history_ = [];
+let history_ = [], docs_ = [];
 
 // 一律用 textContent 放文字，檔名和內文不會被當成 HTML 執行
 function el(tag, attrs = {}, ...children) {
@@ -88,29 +86,51 @@ function el(tag, attrs = {}, ...children) {
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v);
   }
-  for (const child of children.flat()) if (child !== null && child !== "") node.append(child);
+  for (const child of children.flat()) if (child !== null && child !== "" && child !== false) node.append(child);
   return node;
 }
 
+// ---- 文件 ----
 async function loadDocs() {
   try {
-    const docs = await (await fetch("/api/documents")).json();
-    $("doc-count").textContent = `共 ${docs.length} 份`;
-    $("docs").replaceChildren(...(docs.length ? docs.map(docItem) : [el("p", {class: "muted"}, "尚未匯入任何文件。")]));
+    docs_ = await (await fetch("/api/documents")).json();
+    showDocs();
   } catch { $("docs").replaceChildren(el("p", {}, "讀不到文件清單，服務可能已停止。")); }
 }
 
+function showDocs() {
+  const key = $("filter").value.trim().toLowerCase();
+  const shown = docs_.filter(d => (d.title + d.filename).toLowerCase().includes(key));
+  $("doc-count").textContent = `共 ${docs_.length} 份`;
+  $("docs").replaceChildren(...shown.map(docItem));
+  if (!docs_.length) $("docs").replaceChildren(el("p", {class: "muted"}, "尚未匯入任何文件。"));
+}
+$("filter").addEventListener("input", showDocs);
+
 function docItem(doc) {
-  const field = (label, key, type = "text") => {
-    const input = el("input", {type, value: doc[key] || "", "data-key": key});
-    return el("label", {class: "muted"}, label, input);
-  };
+  const info = [doc.version && `版本 ${doc.version}`, doc.effective_date && `生效 ${doc.effective_date}`,
+                !doc.effective_date && doc.announce_date && `公告 ${doc.announce_date}`,
+                !doc.version && !doc.effective_date && !doc.announce_date && "沒有日期，可補填"].filter(Boolean).join("・");
+  const details = el("details", {}, el("summary", {class: "muted"}, "修正版本資訊"));
+  details.addEventListener("toggle", () => { if (details.open && details.children.length === 1) details.append(editForm(doc)); });
+  return el("div", {class: "doc"},
+    el("strong", {}, doc.title), el("div", {class: "muted"}, doc.filename), el("div", {class: "muted"}, info),
+    doc.tags.map(t => el("span", {class: "tag"}, t)), details);
+}
+
+function editForm(doc) {
+  const field = (label, key, type = "text") =>
+    el("label", {class: "muted"}, label, el("input", {type, value: doc[key] || "", "data-key": key}));
+  const status = el("select", {"data-key": "status"},
+    [["", "有效"], ["void", "已廢止或撤回"], ["draft", "草案／提案"]].map(([v, t]) => el("option", {value: v}, t)));
+  status.value = doc.status || "";
   const form = el("div", {},
     field("標題（同名文件視為同一規範的不同版本）", "title"), field("版本號", "version"),
-    field("生效日", "effective_date", "date"), field("公告日", "announce_date", "date"));
+    field("生效日", "effective_date", "date"), field("公告日", "announce_date", "date"),
+    el("label", {class: "muted"}, "文件狀態", status));
   form.append(
     el("button", {onclick: async () => {
-      const body = Object.fromEntries([...form.querySelectorAll("input")].map(i => [i.dataset.key, i.value]));
+      const body = Object.fromEntries([...form.querySelectorAll("[data-key]")].map(i => [i.dataset.key, i.value]));
       await fetch(`/api/documents/${doc.id}`, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
       loadDocs();
     }}, "儲存修正"), " ",
@@ -119,33 +139,40 @@ function docItem(doc) {
       await fetch(`/api/documents/${doc.id}`, {method: "DELETE"});
       loadDocs();
     }}, "移除"));
-  const info = [doc.version && `版本 ${doc.version}`, doc.effective_date && `生效 ${doc.effective_date}`,
-                doc.announce_date && `公告 ${doc.announce_date}`, `${doc.chunk_count} 段`].filter(Boolean).join("・");
-  return el("div", {class: "doc"},
-    el("div", {}, el("strong", {}, doc.title)),
-    el("div", {class: "muted"}, doc.filename),
-    el("div", {class: "muted"}, info),
-    doc.tags.map(t => el("span", {class: "tag"}, t)),
-    el("details", {}, el("summary", {class: "muted"}, "修正版本資訊"), form));
+  return form;
 }
 
-$("upload").addEventListener("click", async () => {
-  const files = $("files").files;
-  if (!files.length) { $("upload-result").textContent = "請先選擇檔案。"; return; }
-  const form = new FormData();
-  for (const f of files) form.append("files", f);
-  $("upload").disabled = true;
-  $("upload-result").textContent = "解析並建立索引中…";
-  try {
-    const results = await (await fetch("/api/documents", {method: "POST", body: form})).json();
-    const word = {added: "完成", duplicate: "略過", error: "失敗"};
-    $("upload-result").replaceChildren(...results.map(r => el("p", {class: r.status === "error" ? "warn" : "muted"}, `${word[r.status]}｜${r.filename}：${r.message}`)));
-    $("files").value = "";
-  } catch { $("upload-result").textContent = "匯入失敗，請確認服務仍在執行。"; }
-  $("upload").disabled = false;
+// 一次送一個檔，才能顯示進度，一個失敗也不影響其他
+async function upload(files) {
+  if (!files.length) return;
+  const count = {added: 0, duplicate: 0, error: 0}, failures = [];
+  const status = el("p", {}), log = el("div", {});
+  $("upload-result").replaceChildren(status, log);
+  $("files").disabled = true;
+  for (const [i, file] of [...files].entries()) {
+    status.textContent = `匯入中 ${i + 1}/${files.length}：${file.name}`;
+    const form = new FormData();
+    form.append("files", file);
+    let result;
+    try { result = (await (await fetch("/api/documents", {method: "POST", body: form})).json())[0]; }
+    catch { result = {status: "error", filename: file.name, message: "傳送失敗，請確認服務仍在執行。"}; }
+    count[result.status]++;
+    if (result.status !== "added" || files.length <= 5 || result.message.includes("OCR"))
+      log.append(el("p", {class: result.status === "error" ? "warn" : "muted"}, `${result.filename}：${result.message}`));
+  }
+  status.textContent = `完成：新增 ${count.added}、重複略過 ${count.duplicate}、失敗 ${count.error}`;
+  $("files").disabled = false;
+  $("files").value = "";
   loadDocs();
+}
+$("files").addEventListener("change", () => upload($("files").files));
+for (const type of ["dragover", "dragleave", "drop"]) $("drop").addEventListener(type, (e) => {
+  e.preventDefault();
+  $("drop").classList.toggle("over", type === "dragover");
+  if (type === "drop") upload(e.dataTransfer.files);
 });
 
+// ---- 回答 ----
 function cite(n) {
   return el("button", {class: "cite plain", "aria-label": `查看來源 ${n}`, onclick: () => {
     document.querySelectorAll(".source").forEach(s => s.classList.remove("on"));
@@ -156,65 +183,104 @@ function cite(n) {
   }}, String(n));
 }
 
-function render(r) {
-  const out = [el("div", {class: `badge ${r.status}`}, r.label)];
-  if (r.standalone_question !== r.question) out.push(el("p", {class: "muted"}, `追問已理解為：${r.standalone_question}`));
-  if (r.status === "insufficient") {
-    out.push(el("p", {}, "現有文件不足以回答這個問題。"),
-             el("p", {}, `缺少：${r.missing}`),
-             el("p", {class: "muted"}, `已查詢的文件：${r.searched.join("、") || "（沒有）"}`));
+const sentences = (list) => el("p", {class: "big"}, list.map(s =>
+  el("span", {class: s.unsupported.length || s.uncited ? "warn" : ""}, s.text, s.sources.map(cite),
+     s.uncited ? "（無來源，請勿直接採用）" : "",
+     s.unsupported.length ? `（${s.unsupported.join("、")} 在來源中找不到）` : "", " ")));
+
+const SYMBOL = {grounded: "✓", version: "↻", conflict: "⇄", insufficient: "－"};
+
+function answerView(r) {
+  const out = [el("div", {class: "q"}, r.question),
+               r.standalone_question !== r.question && el("p", {class: "muted"}, `追問已理解為：${r.standalone_question}`),
+               el("div", {class: `st ${r.status}`}, `${SYMBOL[r.status]} ${r.label}`)];
+  if (r.status === "grounded") out.push(sentences(r.sentences));
+  if (r.status === "version") {
+    out.push(el("h3", {}, "現行結論"), sentences(r.sentences), el("h3", {}, "已失效的舊說法"));
+    for (const c of r.changes) for (const item of c.items) {
+      out.push(el("div", {class: "two"},
+        el("div", {class: "box"}, el("div", {class: "muted"}, c.old_label, c.old_sources.map(cite)), el("s", {}, item.old || "（沒有這項規定）")),
+        el("div", {class: "box"}, el("div", {class: "muted"}, c.new_label, c.new_sources.map(cite)), item.new || "（已刪除）")),
+        el("p", {class: "muted"}, `判斷依據：${c.rule}`));
+    }
+    out.push(el("h3", {}, "時間軸"), el("table", {},
+      el("tr", {}, ["日期", "文件", "事件", "狀態"].map(h => el("th", {}, h))),
+      r.timeline.map(t => el("tr", {}, el("td", {}, t.date || "未載明"), el("td", {}, t.title, el("div", {class: "muted"}, t.filename)),
+                                   el("td", {}, t.event), el("td", {}, t.status)))));
   }
   if (r.status === "conflict") {
-    out.push(el("p", {}, "文件之間說法不一致，系統無法判斷哪一個有效，兩邊並列，請向權責單位確認："));
-    for (const [a, b] of r.conflicts) {
-      out.push(el("div", {class: "pair"},
-        [a, b].map(x => el("div", {class: "box"}, el("div", {class: "muted"}, x.context), x.text, cite(x.source)))));
-    }
+    out.push(el("p", {class: "big"}, "目前無法確定，文件之間寫法不同。"));
+    for (const pair of r.conflicts) out.push(el("div", {class: "two"}, pair.map(x =>
+      el("div", {class: "box"}, el("div", {class: "muted"}, x.context, cite(x.source)), x.text))));
+    out.push(el("p", {}, "系統分不出哪一份有效，請向權責單位確認。若知道新舊，可在左欄補上日期或把標題改成相同。"));
   }
-  if (r.status === "grounded" || r.status === "version") {
-    out.push(el("p", {}, r.sentences.map(s => el("span", {class: s.unsupported.length || s.uncited ? "warn" : ""},
-      s.text, s.sources.map(cite),
-      s.uncited ? "（無來源，請勿直接採用）" : "",
-      s.unsupported.length ? `（${s.unsupported.join("、")} 在來源中找不到）` : ""))));
+  if (r.status === "insufficient") {
+    out.push(el("p", {class: "big"}, "現有文件不足以回答這個問題。"), el("p", {}, `缺少：${r.missing}`));
+    if (r.sources.length) out.push(el("p", {}, "最接近的段落：", r.sources.slice(0, 3).map(s =>
+      el("span", {}, ` ${s.title}${s.heading ? "／" + s.heading : ""}`, cite(s.n)))));
+    out.push(el("p", {class: "muted"}, `已查詢 ${r.searched.length} 份文件：${r.searched.slice(0, 30).join("、")}${r.searched.length > 30 ? "…" : ""}`));
   }
-  for (const c of r.changes) {
-    out.push(el("h2", {}, c.kind === "version" ? `《${c.title}》新舊版差異` : `《${c.title}》已被公告修改`));
-    for (const item of c.items) {
-      out.push(el("div", {class: "pair"},
-        el("div", {class: "box"}, el("div", {class: "muted"}, c.old_label, c.old_sources.map(cite)), item.old || "（沒有這項規定）"),
-        el("div", {class: "box"}, el("div", {class: "muted"}, c.new_label, c.new_sources.map(cite)), item.new || "（已刪除）")));
-    }
-  }
-  for (const note of r.notes) out.push(el("p", {class: "muted"}, note));
-  const sec = (ms) => (ms / 1000).toFixed(1) + " 秒";
-  const names = {rewrite: "改寫追問", retrieval: "檢索", versions: "版本", conflict: "矛盾比對", generation: "生成", verify: "引用檢查", total: "總計"};
-  out.push(el("p", {class: "muted"}, "耗時　" + Object.entries(r.timing).map(([k, v]) => `${names[k] || k} ${sec(v)}`).join("｜") + `　token　輸入 ${r.tokens.input}／輸出 ${r.tokens.output}`));
-  $("answer").replaceChildren(...out);
-  $("answer-card").hidden = false;
-
-  const roles = {retrieved: "", amendment: "因公告修改關係加入", old_version: "舊版對照", conflict: "矛盾對照"};
-  $("sources").replaceChildren(...r.sources.map(s => {
-    const page = s.page ? `第 ${s.page}${s.page_end > s.page ? "–" + s.page_end : ""} 頁` : "（純文字檔，無頁碼）";
-    const rank = s.rank ? `檢索第 ${s.n} 名｜向量第 ${s.rank.vector_rank}（相似度 ${s.rank.vector_score.toFixed(3)}）｜BM25 ${s.rank.bm25_rank ? "第 " + s.rank.bm25_rank : "未命中"}` : roles[s.role];
-    return el("div", {class: "source", id: `source-${s.n}`},
-      el("strong", {}, `[${s.n}] ${s.filename}`), ` ${page}${s.heading ? "・" + s.heading : ""}`,
-      el("div", {class: "muted"}, rank), s.note ? el("div", {class: "tag"}, s.note) : null,
-      el("pre", {}, s.text));
-  }));
-  $("source-card").hidden = !r.sources.length;
+  for (const note of r.notes) out.push(el("p", {class: "muted"}, `註：${note}`));
+  out.push(traceView(r));
+  return out;
 }
+
+function traceView(r) {
+  const sec = (ms) => (ms / 1000).toFixed(1) + " 秒";
+  const names = {rewrite: "改寫追問", retrieval: "找資料", versions: "比對版本", conflict: "比對矛盾", generation: "寫回答", verify: "核對", total: "總計"};
+  const rank = (s) => `[${s.n}] ${s.filename}${s.heading ? "・" + s.heading : ""}｜向量第 ${s.rank.vector_rank}（${s.rank.vector_score.toFixed(3)}）｜BM25 ${s.rank.bm25_rank ? "第 " + s.rank.bm25_rank : "未命中"}`;
+  return el("details", {}, el("summary", {}, "查詢過程"),
+    el("p", {}, `查詢內容：${r.trace.query}（範圍：${r.trace.documents} 份文件、${r.trace.chunks} 個有效段落）`),
+    el("div", {}, "找回的段落（向量與 BM25 名次以 RRF 合併）："),
+    el("ol", {}, r.sources.filter(s => s.rank).map(s => el("li", {class: "muted"}, rank(s)))),
+    el("p", {}, `交給模型的段落：${r.trace.sent_to_model.map(n => `[${n}]`).join(" ") || "（沒有呼叫模型）"}`),
+    el("div", {}, "程式檢查："), el("ul", {}, r.trace.checks.map(c => el("li", {class: "muted"}, c))),
+    r.trace.rules.length ? [el("div", {}, "套用的判斷規則："), el("ul", {}, r.trace.rules.map(c => el("li", {class: "muted"}, c)))] : null,
+    el("p", {class: "muted"}, "耗時：" + Object.entries(r.timing).map(([k, v]) => `${names[k] || k} ${sec(v)}`).join("｜") + `｜token 輸入 ${r.tokens.input}、輸出 ${r.tokens.output}`));
+}
+
+function highlighted(text, marks) {
+  let parts = [text];
+  for (const mark of marks) {
+    parts = parts.flatMap(part => {
+      if (typeof part !== "string") return [part];
+      const at = part.indexOf(mark);
+      return at < 0 ? [part] : [part.slice(0, at), el("mark", {}, mark), part.slice(at + mark.length)];
+    });
+  }
+  return el("pre", {}, parts);
+}
+
+function sourceView(s) {
+  const page = s.page ? `第 ${s.page}${s.page_end > s.page ? "–" + s.page_end : ""} 頁` : "無頁碼";
+  const roles = {retrieved: `檢索第 ${s.n} 名`, amendment: "因公告修改關係加入", old_version: "舊版對照", conflict: "矛盾對照"};
+  return el("div", {class: "source", id: `source-${s.n}`},
+    el("strong", {}, `[${s.n}] ${s.filename}`),
+    el("div", {class: "muted"}, [page, s.heading, roles[s.role]].filter(Boolean).join("｜")),
+    s.note ? el("div", {class: "tag"}, s.note) : null, highlighted(s.text, s.marks));
+}
+
+function renderSources(r) {
+  const used = r.sources.filter(s => s.marks.length);
+  const others = r.sources.filter(s => !s.marks.length);
+  const main = used.length ? used : others.splice(0, 3);
+  $("sources").replaceChildren(...main.map(sourceView),
+    ...(others.length ? [el("details", {}, el("summary", {}, `其他找回的段落（${others.length}）`), others.map(sourceView))] : []));
+}
+
+const STAGES = [["search", "找資料"], ["version", "比對版本與矛盾"], ["write", "寫回答"], ["check", "核對引用與數字"]];
 
 async function send() {
   const question = $("question").value.trim();
   if (!question || $("ask").disabled) return;
   $("ask").disabled = true;
-  $("answer-card").hidden = $("source-card").hidden = true;
+  $("sources").replaceChildren();
+  const items = STAGES.map(([, label]) => el("li", {}, label));
+  const clock = el("p", {class: "muted"});
+  $("answer").replaceChildren(el("div", {class: "q"}, question), el("ul", {class: "stages", role: "status"}, items), clock);
   const start = Date.now();
-  let message = "送出中…";
-  const tick = () => $("progress").textContent = `${message}（${Math.round((Date.now() - start) / 1000)} 秒）`;
-  tick();
-  const timer = setInterval(tick, 1000);
-  let failure = "";
+  const timer = setInterval(() => clock.textContent = `已經過 ${Math.round((Date.now() - start) / 1000)} 秒（本機模型，核對完才顯示答案）`, 1000);
+  let failure = "", result = null;
   try {
     const response = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, history: history_})});
     if (!response.ok) throw new Error();
@@ -228,20 +294,24 @@ async function send() {
       buffer = lines.pop();
       for (const line of lines.filter(Boolean)) {
         const event = JSON.parse(line);
-        if (event.type === "progress") { message = event.message; tick(); }
-        else if (event.type === "error") failure = event.message;
-        else {
-          render(event.result);
-          history_.push(event.result.standalone_question);
-          history_ = history_.slice(-3);
-          $("turns").textContent = `對話中：可接著追問（已記住 ${history_.length} 題）`;
-        }
+        if (event.type === "progress") {
+          const at = STAGES.findIndex(([name]) => name === event.stage);
+          items.forEach((li, i) => li.className = i < at ? "done" : i === at ? "now" : "");
+        } else if (event.type === "error") failure = event.message;
+        else result = event.result;
       }
     }
   } catch { failure = "無法取得回答，請確認服務仍在執行。"; }
   clearInterval(timer);
-  $("progress").textContent = "";
-  if (failure) { $("answer").replaceChildren(el("p", {class: "warn"}, failure)); $("answer-card").hidden = false; }
+  if (result) {
+    $("answer").replaceChildren(...answerView(result).filter(Boolean));
+    renderSources(result);
+    history_ = [...history_, result.standalone_question].slice(-3);
+    $("turns").textContent = `可接著追問（記住 ${history_.length} 題）`;
+    $("question").value = "";
+  } else {
+    $("answer").replaceChildren(el("div", {class: "q"}, question), el("p", {class: "warn"}, failure || "沒有收到結果，請再試一次。"));
+  }
   $("ask").disabled = false;
 }
 
@@ -249,8 +319,13 @@ $("ask").addEventListener("click", send);
 $("question").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
-$("reset").addEventListener("click", () => { history_ = []; $("turns").textContent = ""; $("question").value = ""; $("answer-card").hidden = $("source-card").hidden = true; });
+$("reset").addEventListener("click", () => {
+  history_ = []; $("turns").textContent = ""; $("question").value = "";
+  $("answer").replaceChildren(el("p", {class: "muted"}, "已開始新對話。"));
+  $("sources").replaceChildren();
+});
 loadDocs();
+fetch("/api/info").then(r => r.json()).then(i => { $("kb").textContent = `知識庫：${i.name}`; document.title = `${i.name}｜智慧文件問答`; });
 </script>
 </body>
 </html>

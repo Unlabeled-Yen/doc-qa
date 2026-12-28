@@ -29,7 +29,15 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "bge-m3")
 
-DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / "var" / "docqa.sqlite")))
+# 知識庫：一個名稱一個 SQLite 檔，彼此完全分開，兩家公司的規定不會被當成矛盾
+KNOWLEDGE_BASES = {
+    "qingyu": ("青嶼精密（範例）", ROOT / "samples" / "qingyu", ROOT / "eval" / "questions.json"),
+    "yuecheng": ("岳澄感測（範例）", ROOT / "samples" / "yuecheng", ROOT / "eval" / "questions_yuecheng.json"),
+    "blank": ("空白（匯入自己的文件）", None, None),
+}
+KB = os.getenv("DOCQA_KB", "blank")
+DB_DIR = ROOT / "var"
+DB_PATH = DB_DIR / f"{KB}.sqlite"
 
 MAX_FILE_MB = 10
 MAX_PAGES = 100
@@ -37,7 +45,8 @@ ALLOWED_EXT = {".pdf", ".txt", ".md"}
 
 CHUNK_CHARS = 1000  # 一段最多幾個字（起點值，沿用先前課程小組專案的經驗，再用本案評測確認）
 CHUNK_OVERLAP = 100  # 過長的章節切開時，下一段重複前一句（不超過這個字數）
-TOP_K = 5  # 交給模型的段落數
+TOP_K = 8  # 交給模型的段落數
+VECTOR_KEEP = 3  # 向量前幾名一定保留：換句話說的問法字面完全沒重疊，只靠 RRF 會被擠掉
 RRF_K = 60  # RRF 常數，沿用原論文的 60
-MIN_VECTOR_SCORE = 0.40  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得
+MIN_VECTOR_SCORE = 0.50  # 低於此相似度直接拒答；數值由 eval/calibrate.py 量得
 PAIR_SIMILARITY = 0.70  # 兩句話相似到可能在講同一件事

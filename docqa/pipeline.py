@@ -6,10 +6,11 @@
 
 import time
 from collections.abc import Iterator
+from datetime import date
 
 import numpy as np
 
-from . import answer, config, conflict, llm, search, store, verify
+from . import answer, config, conflict, llm, present, search, store, verify
 from .chunk import split_sentences
 from .ingest import index_text
 from .textnorm import facts
@@ -17,17 +18,48 @@ from .versions import diff, resolve
 
 STATUS_LABEL = {"grounded": "有依據", "version": "版本差異", "conflict": "內容矛盾", "insufficient": "資料不足"}
 
+# 判斷依據，畫面和「查詢過程」會照這裡的文字說明
+RULES = {
+    "void": "撤回或廢止的文件不能當結論",
+    "amend": "後發的公告優先於較早的規範；規範標示現行不代表沒有被改過",
+    "correct": "更正後的說法優先",
+    "version": "同一份規範以生效日（或版本號）較新者為現行",
+    "draft": "提案、草案不等於決議",
+    "unordered": "分不出新舊時兩邊並列，不替使用者選",
+}
+
 
 class Index:
-    """把資料庫內容整理成問答需要的樣子。"""
+    """把資料庫內容整理成問答需要的樣子。建一次後重複使用，文件有變動才重建。"""
+
+    _cache: tuple | None = None
+
+    @classmethod
+    def current(cls) -> "Index":
+        key = (str(config.DB_PATH), store.revision(), date.today())
+        if cls._cache is None or cls._cache[0] != key:
+            cls._cache = (key, cls())
+        return cls._cache[1]
 
     def __init__(self):
         self.docs = {d["id"]: d for d in store.list_documents()}
         self.chunks, self.vectors = store.load_chunks()
+        self.by_doc: dict[int, list[int]] = {}
         texts: dict[int, list[str]] = {}
-        for c in self.chunks:
+        for i, c in enumerate(self.chunks):
+            self.by_doc.setdefault(c["doc_id"], []).append(i)
             texts.setdefault(c["doc_id"], []).append(f"{c['heading']}\n{c['text']}")
         self.state = resolve(list(self.docs.values()), {k: "\n".join(v) for k, v in texts.items()})
+        # 現在有效的段落：排除舊版、尚未生效、撤回、廢止和草案
+        state = self.state
+        excluded = set(state["superseded"]) | state["pending"] | set(state["revoked"]) | state["void"] | state["drafts"]
+        self.active_ids = [i for i, c in enumerate(self.chunks) if c["doc_id"] not in excluded]
+        self.bm25 = search.BM25(
+            [
+                index_text(self.docs[c["doc_id"]]["title"], c["heading"], c["text"])
+                for c in (self.chunks[i] for i in self.active_ids)
+            ]
+        )
 
     def context(self, chunk: dict) -> str:
         """每段的出處與日期，模型和使用者都看得到。"""
@@ -43,13 +75,8 @@ class Index:
             parts.append(chunk["heading"])
         return "｜".join(parts)
 
-    def active(self) -> list[int]:
-        """現在有效的段落：排除舊版、尚未生效、已撤回的文件。"""
-        out = set(self.state["superseded"]) | self.state["pending"] | set(self.state["revoked"])
-        return [i for i, c in enumerate(self.chunks) if c["doc_id"] not in out]
-
     def chunks_of(self, doc_id: int) -> list[int]:
-        return [i for i, c in enumerate(self.chunks) if c["doc_id"] == doc_id]
+        return self.by_doc.get(doc_id, [])
 
     def closest(self, doc_id: int, to: int) -> int | None:
         """在另一份文件找對應段落：先看條號，再看向量相似度。"""
@@ -81,8 +108,18 @@ class Index:
         }
 
 
+def _include(index: Index, passages: list[dict], i: int, role: str) -> dict:
+    """取得段落 i；還沒在清單裡就加進去。"""
+    for passage in passages:
+        if passage["index"] == i:
+            return passage
+    passage = index.source(i, len(passages) + 1, role)
+    passages.append(passage)
+    return passage
+
+
 def apply_amendments(index: Index, passages: list[dict]) -> list[dict]:
-    """公告改了某條規範時：把公告段落也交給模型，舊句子標記掉，並回傳改了什麼。"""
+    """公告改了某條規範時：把公告段落也交給模型、舊句子標記掉，並回傳改了什麼。"""
     changes = []
     for amendment in index.state["amendments"]:
         source_doc, target_doc = index.docs[amendment["source"]], index.docs[amendment["target"]]
@@ -91,96 +128,102 @@ def apply_amendments(index: Index, passages: list[dict]) -> list[dict]:
         clauses = set(amendment["clauses"])
         if clauses:
             target_ids = [i for i in target_ids if index.chunks[i]["clause"] in clauses] or target_ids
-        present = {p["index"] for p in passages}
-        if not present & (set(target_ids) | set(source_ids)):
+        present_ids = {p["index"] for p in passages}
+        if not present_ids & (set(target_ids) | set(source_ids)):
             continue
 
-        new_sentences = [(i, s) for i in source_ids for s in split_sentences(index.chunks[i]["text"]) if facts(s)]
-        old_sentences = [(i, s) for i in target_ids for s in split_sentences(index.chunks[i]["text"])]
+        # 把公告裡含數值的句子，和原文最相似的句子配成對
+        new = [(i, s) for i in source_ids for s in split_sentences(index.chunks[i]["text"]) if facts(s)]
+        old = [(i, s) for i in target_ids for s in split_sentences(index.chunks[i]["text"]) if facts(s)]
         pairs = []
-        if new_sentences and old_sentences:
-            matrix = llm.embed([s for _, s in old_sentences]) @ llm.embed([s for _, s in new_sentences]).T
-            for row, (i, old) in enumerate(old_sentences):
+        if new and old:
+            matrix = llm.embed([s for _, s in old]) @ llm.embed([s for _, s in new]).T
+            for row, (i, before) in enumerate(old):
                 best = int(np.argmax(matrix[row]))
-                j, new = new_sentences[best]
-                if matrix[row, best] >= config.PAIR_SIMILARITY and facts(old) and facts(new) - facts(old):
-                    pairs.append((i, old, j, new))
-        # 沒有數字可對齊時，整條原文對整份公告
+                j, after = new[best]
+                if matrix[row, best] >= config.PAIR_SIMILARITY and facts(after) - facts(before):
+                    pairs.append((i, before, j, after))
         if pairs:
             involved_old = sorted({i for i, *_ in pairs})
             involved_new = sorted({j for _, _, j, _ in pairs})
-        elif clauses and target_ids:
+        elif clauses and target_ids and source_ids:  # 沒有數字可對齊：整條原文對公告
             involved_old = target_ids[:2]
-            involved_new = [max(source_ids, key=lambda j: float(index.vectors[j] @ index.vectors[target_ids[0]]))]
+            anchor = index.vectors[target_ids[0]]
+            involved_new = [max(source_ids, key=lambda j: float(index.vectors[j] @ anchor))]
         else:
             continue
-        if not present & (set(involved_old) | set(involved_new)):
+        if not present_ids & (set(involved_old) | set(involved_new)):
             continue  # 這則公告改的不是這次問到的部分
 
-        for i in involved_old + involved_new:
-            if i not in {p["index"] for p in passages}:
-                passages.append(index.source(i, len(passages) + 1, "amendment"))
-        by_index = {p["index"]: p for p in passages}
         label = f"《{source_doc['title']}》（{amendment['date'] or '日期不明'}）"
-        for i in involved_old:
-            passage = by_index[i]
+        old_passages = [_include(index, passages, i, "amendment") for i in involved_old]
+        new_passages = [_include(index, passages, j, "amendment") for j in involved_new]
+        for passage in old_passages:
             passage["note"] = f"本段部分內容已被{label}修改，衝突處以公告為準"
-            for old_i, old, _, _ in pairs:
-                if old_i == i:
-                    passage["model_text"] = passage.get("model_text", passage["text"]).replace(
-                        old, f"（此句已被{label}修改）"
-                    )
-        for j in involved_new:
-            by_index[j]["note"] = f"修改《{target_doc['title']}》的公告，以此為準"
+            for i, before, _, _ in pairs:
+                if i == passage["index"]:
+                    text = passage.get("model_text", passage["text"])
+                    passage["model_text"] = text.replace(before, f"（此句已被{label}修改）")
+        for passage in new_passages:
+            passage["note"] = f"修改《{target_doc['title']}》的公告，以此為準"
+        verb = "更正" if amendment["kind"] == "correct" else "修改"
         changes.append(
             {
                 "kind": "amendment",
+                "rule": RULES["correct" if amendment["kind"] == "correct" else "amend"],
+                "rule_event": f"{verb}公告",
                 "title": target_doc["title"],
                 "old_label": f"《{target_doc['title']}》原文",
-                "new_label": f"{label}{'更正' if amendment['kind'] == 'correct' else '修改'}後",
-                "old_sources": [by_index[i]["n"] for i in involved_old],
-                "new_sources": [by_index[j]["n"] for j in involved_new],
-                "items": [{"old": o, "new": n} for _, o, _, n in pairs]
-                or [{"old": index.chunks[involved_old[0]]["text"], "new": index.chunks[involved_new[0]]["text"]}],
+                "new_label": f"{label}{verb}後",
+                "old_sources": [p["n"] for p in old_passages],
+                "new_sources": [p["n"] for p in new_passages],
+                "items": [{"old": before, "new": after} for _, before, _, after in pairs]
+                or [{"old": old_passages[0]["text"], "new": new_passages[0]["text"]}],
             }
         )
     return changes
 
 
-def version_changes(index: Index, passages: list[dict], cited: set[int]) -> tuple[list[dict], list[str]]:
-    """被引用的段落如果有舊版，逐句比出哪裡變了。"""
+def _doc_label(doc: dict) -> str:
+    parts = [
+        f"版本 {doc['version']}" if doc["version"] else "",
+        f"生效日 {doc['effective_date']}" if doc["effective_date"] else "",
+    ]
+    return "、".join(p for p in parts if p) or doc["filename"]
+
+
+def version_changes(index: Index, passages: list[dict], good: list[dict]) -> tuple[list[dict], list[str]]:
+    """回答用到的句子如果在舊版寫得不一樣，逐句列出哪裡變了。"""
     changes, notes, seen = [], [], set()
+    cited = {n for s in good for n in s["sources"]}
     for passage in [p for p in passages if p["n"] in cited]:
+        # 回答實際依據的是段落裡哪幾句
+        used = {present.best_sentence(s["text"], passage["text"]) for s in good if passage["n"] in s["sources"]}
         for old_doc, new_doc in index.state["superseded"].items():
             if new_doc != passage["doc_id"]:
                 continue
-            i = passage["index"]
-            j = index.closest(old_doc, i)
+            j = index.closest(old_doc, passage["index"])
             if j is None or (old_doc, j) in seen:
                 continue
             seen.add((old_doc, j))
-            items = diff(index.chunks[j]["text"], index.chunks[i]["text"])
             old, new = index.docs[old_doc], index.docs[new_doc]
+            items = [
+                item
+                for item in diff(index.chunks[j]["text"], passage["text"])
+                if item["new"] in used or not item["new"]
+            ]
             if not items:
-                notes.append(f"《{old['title']}》有舊版（{old['filename']}），這一段內容沒有改變。")
+                notes.append(f"《{old['title']}》有舊版（{old['filename']}），這次回答用到的內容沒有改變。")
                 continue
-            old_source = index.source(j, len(passages) + 1, "old_version")
-            passages.append(old_source)
-
-            def label(doc):
-                parts = [
-                    f"版本 {doc['version']}" if doc["version"] else "",
-                    f"生效日 {doc['effective_date']}" if doc["effective_date"] else "",
-                ]
-                return "、".join(p for p in parts if p) or doc["filename"]
-
+            old_passage = _include(index, passages, j, "old_version")
             changes.append(
                 {
                     "kind": "version",
+                    "rule": RULES["version"],
                     "title": new["title"],
-                    "old_label": f"舊版（{label(old)}）",
-                    "new_label": f"現行版（{label(new)}）",
-                    "old_sources": [old_source["n"]],
+                    "old_label": f"舊版（{_doc_label(old)}）",
+                    "new_label": f"現行版（{_doc_label(new)}）",
+                    "old_sources": [old_passage["n"]],
                     "new_sources": [passage["n"]],
                     "items": items,
                 }
@@ -189,20 +232,19 @@ def version_changes(index: Index, passages: list[dict], cited: set[int]) -> tupl
 
 
 def unordered_conflicts(index: Index, passages: list[dict]) -> list[tuple]:
-    """同名但分不出新舊的文件：內容有差就並列。"""
+    """同名但分不出新舊的文件：數值不同就並列。"""
     found = []
     for group in index.state["unordered"]:
-        for passage in [p for p in passages if p["doc_id"] in group]:
+        for passage in [p for p in passages if p["doc_id"] in group and p["role"] == "retrieved"]:
             for other in group:
                 if other == passage["doc_id"]:
                     continue
                 j = index.closest(other, passage["index"])
-                for item in diff(passage["text"], index.chunks[j]["text"]) if j is not None else []:
+                if j is None:
+                    continue
+                for item in diff(passage["text"], index.chunks[j]["text"]):
                     if item["old"] and item["new"] and facts(item["old"]) != facts(item["new"]):
-                        partner = next((p for p in passages if p["index"] == j), None)
-                        if partner is None:
-                            partner = index.source(j, len(passages) + 1, "conflict")
-                            passages.append(partner)
+                        partner = _include(index, passages, j, "conflict")
                         found.append((passage, item["old"], partner, item["new"]))
             if found:
                 return found[:2]
@@ -225,79 +267,93 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         for key in tokens:
             tokens[key] += used.get(key, 0)
 
-    def finish(result: dict) -> dict:
-        timing["total"] = round((time.perf_counter() - started) * 1000)
-        result |= {
-            "label": STATUS_LABEL[result["status"]],
-            "timing": timing,
-            "tokens": tokens,
-            "question": question,
-            "standalone_question": standalone,
-        }
-        store.log_query(standalone, result["status"], timing, tokens)
-        return {"type": "result", "result": result}
+    def stage(name: str, message: str) -> dict:
+        return {"type": "progress", "stage": name, "message": message}
 
     standalone = question
     if history:
-        yield {"type": "progress", "message": "理解追問…"}
+        yield stage("search", "理解追問")
         standalone, used = answer.rewrite(question, history)
         count(used)
         lap("rewrite")
 
-    yield {"type": "progress", "message": "檢索相關段落…"}
-    index = Index()
-    active = index.active()
-    base = {
-        "sentences": [],
-        "sources": [],
-        "changes": [],
-        "notes": [],
-        "conflicts": [],
-        "missing": "",
-        "searched": sorted({index.docs[index.chunks[i]["doc_id"]]["title"] for i in active}),
-    }
+    yield stage("search", "找資料")
+    index = Index.current()
+    state = index.state
+    active = index.active_ids
+    trace = {"query": standalone, "documents": len(index.docs), "chunks": len(active)}
+    trace |= {"sent_to_model": [], "checks": [], "rules": []}
+    result = {"sentences": [], "sources": [], "changes": [], "notes": [], "conflicts": [], "missing": ""}
+    result["searched"] = sorted({index.docs[index.chunks[i]["doc_id"]]["title"] for i in active})
+
+    def finish(status: str, **fields) -> dict:
+        result.update(fields, status=status, label=STATUS_LABEL[status])
+        present.add_marks(result)
+        result["timeline"] = present.timeline(result["changes"], index.docs, state, result["sources"])
+        rules = [c["rule"] for c in result["changes"]]
+        if result["conflicts"]:
+            rules.append(RULES["unordered"])
+        for key, ids in (("void", set(state["revoked"]) | state["void"]), ("draft", state["drafts"])):
+            if ids:
+                names = "、".join(f"《{index.docs[i]['title']}》" for i in sorted(ids)[:5])
+                rules.append(f"{RULES[key]}（已排除 {len(ids)} 份：{names}）")
+        trace["rules"] = list(dict.fromkeys(rules))
+        timing["total"] = round((time.perf_counter() - started) * 1000)
+        result.update(timing=timing, tokens=tokens, trace=trace, question=question)
+        result["standalone_question"] = standalone
+        store.log_query(standalone, status, timing, tokens)
+        return {"type": "result", "result": result}
+
     if not active:
-        yield finish(base | {"status": "insufficient", "missing": "目前沒有任何可查詢的文件，請先匯入。"})
+        yield finish("insufficient", missing="目前沒有任何可查詢的文件，請先匯入。")
         return
-    query_vector = llm.embed([standalone])[0]
-    texts = [index_text(index.docs[c["doc_id"]]["title"], c["heading"], c["text"]) for c in index.chunks]
-    ranked = search.hybrid(standalone, query_vector, [texts[i] for i in active], index.vectors[active])
+    queries = [standalone, *search.sub_questions(standalone)]
+    query_vectors = llm.embed(queries)
+    query_vector = query_vectors[0]
+    vectors = index.vectors[active]
+    rankings = [search.hybrid(v, index.bm25.scores(q), vectors) for q, v in zip(queries, query_vectors, strict=True)]
+    ranked = search.merge(rankings[1:] or rankings, config.TOP_K)
     passages = []
     for n, hit in enumerate(ranked, start=1):
         rank = {k: hit[k] for k in ("rrf", "vector_rank", "vector_score", "bm25_rank", "bm25_score")}
         passages.append(index.source(active[hit["index"]], n, "retrieved", rank))
-    base["sources"] = passages
+    result["sources"] = passages
     lap("retrieval")
 
     top_score = max(p["rank"]["vector_score"] for p in passages)
-    base["top_score"] = top_score
+    result["top_score"] = top_score
     if top_score < config.MIN_VECTOR_SCORE:
-        yield finish(base | {"status": "insufficient", "missing": "檢索到的段落和問題關聯太低。"})
+        trace["checks"].append(f"最高相似度 {top_score:.3f} 低於門檻 {config.MIN_VECTOR_SCORE}，未呼叫模型")
+        yield finish("insufficient", missing="檢索到的段落和問題關聯太低。")
         return
+    trace["checks"].append(f"最高相似度 {top_score:.3f}，通過門檻 {config.MIN_VECTOR_SCORE}")
 
+    yield stage("version", "比對版本與矛盾")
     changes = apply_amendments(index, passages)
     lap("versions")
-
-    yield {"type": "progress", "message": "比對文件之間是否矛盾…"}
-    amendments = index.state["amendments"]
-    related = {frozenset((a["source"], a["target"])) for a in amendments}
-    related |= {frozenset((a["source"], a["via"])) for a in amendments if "via" in a}
+    related = {frozenset((a["source"], a["target"])) for a in state["amendments"]}
+    related |= {frozenset((a["source"], a["via"])) for a in state["amendments"] if "via" in a}
     pool = [p for p in passages if p["role"] == "retrieved"][:5]
     conflicts = unordered_conflicts(index, passages)
-    confirmed, used = conflict.judge(conflict.candidates(pool, query_vector, related))
+    confirmed, used = conflict.judge(standalone, conflict.candidates(pool, query_vector, related))
     count(used)
     conflicts += confirmed
     lap("conflict")
 
-    yield {"type": "progress", "message": "本機模型生成回答中（第一次會比較久）…"}
+    yield stage("write", "寫回答")
     for_model = [p | {"text": p.get("model_text", p["text"])} for p in passages if p["role"] != "old_version"]
+    trace["sent_to_model"] = [p["n"] for p in for_model]
     reply, used = answer.generate(standalone, for_model)
     count(used)
     lap("generation")
 
+    yield stage("check", "核對引用與數字")
     checked = verify.check(reply.get("sentences", []), passages, standalone)
     good = verify.usable(checked)
     answerable = bool(reply.get("answerable")) and bool(good)
+    trace["checks"].append(f"模型判斷：{'可以回答' if reply.get('answerable') else '資料不足'}")
+    trace["checks"].append(f"引用檢查：{len(checked)} 句中有 {len(good)} 句的來源與數值核對得到")
+    trace["checks"].append(f"矛盾比對：確認 {len(conflicts)} 組")
     lap("verify")
 
     shown = []
@@ -309,47 +365,33 @@ def ask(question: str, history: list[str] | None = None) -> Iterator[dict]:
         if entry not in shown:
             shown.append(entry)
     if shown:
-        yield finish(base | {"status": "conflict", "conflicts": shown, "changes": changes, "sources": passages})
+        yield finish("conflict", conflicts=shown, changes=changes)
         return
 
     if not answerable:
         missing = str(reply.get("missing", "")).strip()
-        rejected = [s for s in checked if s["unsupported"]]
+        rejected = [v for s in checked for v in s["unsupported"]]
         if rejected:
-            missing = (
-                missing
-                + " 模型提出的數值在引用段落中找不到："
-                + "、".join(v for s in rejected for v in s["unsupported"])
-            ).strip()
-        yield finish(
-            base
-            | {
-                "status": "insufficient",
-                "sources": passages,
-                "missing": missing or "檢索到的段落沒有直接回答這個問題。",
-            }
-        )
+            missing += " 模型提出的數值在引用段落中找不到：" + "、".join(rejected)
+        yield finish("insufficient", missing=missing.strip() or "檢索到的段落沒有直接回答這個問題。")
         return
 
     cited = {n for s in good for n in s["sources"]}
     changes = [c for c in changes if cited & set(c["old_sources"] + c["new_sources"])]
-    older, notes = version_changes(index, passages, cited)
+    older, notes = version_changes(index, passages, good)
     changes += older
-    for old_id, by_id in index.state["revoked"].items():
-        titles = {p["title"] for p in passages if p["n"] in cited}
-        if index.docs[by_id]["title"] in titles or any(t in index.docs[old_id]["title"] for t in titles):
-            notes.append(f"《{index.docs[old_id]['title']}》已由《{index.docs[by_id]['title']}》撤回，不採用其內容。")
-    for doc_id in index.state["pending"]:
+    cited_titles = {p["title"] for p in passages if p["n"] in cited}
+    for old_id, by_id in state["revoked"].items():
+        old, by = index.docs[old_id], index.docs[by_id]
+        if by["title"] in cited_titles or any(t in old["title"] for t in cited_titles):
+            notes.append(f"《{old['title']}》已由《{by['title']}》撤回，不採用其內容。")
+    for doc_id in state["pending"]:
         doc = index.docs[doc_id]
-        if any(p["title"] == doc["title"] for p in passages if p["n"] in cited):
+        if doc["title"] in cited_titles:
             notes.append(f"另有《{doc['title']}》新版預定 {doc['effective_date']} 生效，目前尚未適用。")
-    dropped = len(checked) - len(good)
-    if dropped:
-        notes.append(f"有 {dropped} 句因找不到來源依據而標示警告，請以原文為準。")
-    status = "version" if changes else "grounded"
-    yield finish(
-        base | {"status": status, "sentences": checked, "changes": changes, "notes": notes, "sources": passages}
-    )
+    if len(checked) > len(good):
+        notes.append(f"有 {len(checked) - len(good)} 句因找不到來源依據而標示警告，請以原文為準。")
+    yield finish("version" if changes else "grounded", sentences=checked, changes=changes, notes=notes)
 
 
 def answer_question(question: str, history: list[str] | None = None) -> dict:

@@ -30,6 +30,7 @@ HEADING = re.compile(
 ITEM = re.compile(r"^([（(][一二三四五六七八九十\d]+[）)]|\d+\s*[.、)）](?!\d)|[-*•●○‧・|])")
 FIELD = re.compile(r"^[^，。；：:]{1,8}[：:]")  # 「生效日期：…」這類欄位行
 END = "。！？；：!?;:"
+BANNER = re.compile(r"內部文件|禁止外流|機密文件|版權所有|請勿翻印|Confidential", re.I)
 
 
 def check_upload(filename: str, data: bytes) -> str:
@@ -135,7 +136,8 @@ def _drop_headers_footers(pages: list[list[str]]) -> list[list[str]]:
     """每頁最上與最下兩行中，重複出現在過半頁面的，就是頁首頁尾。"""
 
     def shape(line: str) -> str:
-        return re.sub(r"\d+", "#", line)
+        # 只有像頁碼的行才忽略數字差異，否則「項目1」「項目2」這種正文會被當成頁首刪掉
+        return re.sub(r"\d+", "#", line) if re.search(r"頁|page|\d\s*/\s*\d", line, re.I) else line
 
     edges = Counter()
     for lines in pages:
@@ -147,7 +149,8 @@ def _drop_headers_footers(pages: list[list[str]]) -> list[list[str]]:
         kept = []
         for i, line in enumerate(lines):
             at_edge = i < 2 or i >= len(lines) - 2
-            if at_edge and (shape(line) in repeated or page_number.match(line)):
+            banner = BANNER.search(line) and len(line) <= 40 and line[-1] not in END  # 單頁文件的頁首
+            if at_edge and (shape(line) in repeated or page_number.match(line) or banner):
                 continue
             kept.append(line)
         cleaned.append(kept)

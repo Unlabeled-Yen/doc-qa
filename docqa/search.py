@@ -7,7 +7,7 @@ BM25 剛好相反。RRF 只看名次不看分數，兩種分數單位不同也�
 import math
 import re
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 
 import numpy as np
 
@@ -23,35 +23,45 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
-def bm25(query: str, documents: list[str], k1: float = 1.5, b: float = 0.75) -> np.ndarray:
-    """標準 BM25：詞越稀有權重越高；同詞出現多次效果遞減；長段落打折。"""
-    corpus = [Counter(tokenize(d)) for d in documents]
-    lengths = [sum(c.values()) for c in corpus]
-    average = sum(lengths) / len(lengths) if lengths else 1
-    scores = np.zeros(len(documents))
-    for term in set(tokenize(query)):
-        containing = sum(1 for c in corpus if term in c)
-        if not containing:
-            continue
-        idf = math.log(1 + (len(corpus) - containing + 0.5) / (containing + 0.5))
-        for i, counts in enumerate(corpus):
-            frequency = counts.get(term, 0)
-            if frequency:
-                norm = k1 * (1 - b + b * lengths[i] / average)
-                scores[i] += idf * frequency * (k1 + 1) / (frequency + norm)
-    return scores
+class BM25:
+    """標準 BM25：詞越稀有權重越高；同詞出現多次效果遞減；長段落打折。
+
+    建一次、查很多次：切詞只在文件有變動時做，提問時只算查詢詞出現過的段落。
+    """
+
+    def __init__(self, documents: list[str], k1: float = 1.5, b: float = 0.75):
+        self.k1, self.size = k1, len(documents)
+        self.postings: dict[str, list[tuple[int, int]]] = defaultdict(list)
+        lengths = []
+        for i, document in enumerate(documents):
+            counts = Counter(tokenize(document))
+            lengths.append(sum(counts.values()))
+            for term, frequency in counts.items():
+                self.postings[term].append((i, frequency))
+        average = sum(lengths) / len(lengths) if lengths else 1
+        self.norms = [k1 * (1 - b + b * n / (average or 1)) for n in lengths]
+
+    def scores(self, query: str) -> np.ndarray:
+        scores = np.zeros(self.size)
+        for term in set(tokenize(query)):
+            posting = self.postings.get(term, [])
+            if not posting:
+                continue
+            idf = math.log(1 + (self.size - len(posting) + 0.5) / (len(posting) + 0.5))
+            for i, frequency in posting:
+                scores[i] += idf * frequency * (self.k1 + 1) / (frequency + self.norms[i])
+        return scores
 
 
-def hybrid(query: str, query_vector: np.ndarray, texts: list[str], vectors: np.ndarray, top_k: int = 0) -> list[dict]:
+def hybrid(query_vector: np.ndarray, keyword: np.ndarray, vectors: np.ndarray, top_k: int = 0) -> list[dict]:
     """回傳前 k 名，附上各自的向量名次、BM25 名次，介面要顯示。"""
-    if not texts:
+    if not len(keyword):
         return []
     cosine = vectors @ query_vector
-    keyword = bm25(query, texts)
     vector_rank = {int(i): r for r, i in enumerate(np.argsort(-cosine), start=1)}
     keyword_rank = {int(i): r for r, i in enumerate(np.argsort(-keyword), start=1) if keyword[i] > 0}
     results = []
-    for i in range(len(texts)):
+    for i in range(len(keyword)):
         score = 1 / (config.RRF_K + vector_rank[i])
         if i in keyword_rank:
             score += 1 / (config.RRF_K + keyword_rank[i])
@@ -66,4 +76,26 @@ def hybrid(query: str, query_vector: np.ndarray, texts: list[str], vectors: np.n
             }
         )
     results.sort(key=lambda r: (-r["rrf"], r["vector_rank"]))
-    return results[: top_k or config.TOP_K]
+    k = top_k or config.TOP_K
+    chosen = results[:k]
+    missed = [r for r in results[k:] if r["vector_rank"] <= config.VECTOR_KEEP]
+    if missed:
+        chosen = chosen[: k - len(missed)] + missed
+    return chosen
+
+
+def sub_questions(question: str) -> list[str]:
+    """一句話問兩件事時拆開檢索，避免其中一件佔掉所有名額。"""
+    parts = [p.strip() for p in re.split(r"[？?；;]|另外|還有", question)]
+    parts = [p for p in parts if len(p) >= 6]
+    return parts if len(parts) > 1 else []
+
+
+def merge(rankings: list[list[dict]], top_k: int) -> list[dict]:
+    """輪流從每一份排名各取一名，直到取滿。"""
+    chosen: dict[int, dict] = {}
+    for position in range(max((len(r) for r in rankings), default=0)):
+        for ranking in rankings:
+            if position < len(ranking) and len(chosen) < top_k:
+                chosen.setdefault(ranking[position]["index"], ranking[position])
+    return list(chosen.values())
