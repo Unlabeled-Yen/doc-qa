@@ -1,0 +1,356 @@
+[
+ {
+  "id": "G1",
+  "category": "一般查詢",
+  "question": "YC-VB-250 的供電電壓與防護等級是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "12-24|12–24|12至24",
+   "IP66"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "spec-yc-vb-250.md"
+  ],
+  "note": "精確料號規格查詢"
+ },
+ {
+  "id": "G2",
+  "category": "一般查詢",
+  "question": "YC-TH-220 的溫度量測範圍跟保固期各是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "-40",
+   "60",
+   "24個月|二十四個月"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "spec-yc-th-220.md"
+  ],
+  "note": ""
+ },
+ {
+  "id": "G3",
+  "category": "一般查詢",
+  "question": "一個月加班時數上限最多不能超過幾個小時？",
+  "expected_status": "grounded",
+  "must_include": [
+   "46"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "overtime.pdf"
+  ],
+  "note": "多頁 PDF 規章查詢"
+ },
+ {
+  "id": "G4",
+  "category": "一般查詢",
+  "question": "員工結婚請婚假可以請幾天？",
+  "expected_status": "grounded",
+  "must_include": [
+   "8日|8天|八日|八天"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "leave.pdf"
+  ],
+  "note": "多頁 PDF 規章查詢"
+ },
+ {
+  "id": "G5",
+  "category": "一般查詢",
+  "question": "出差自己開車的話，每公里油錢補貼幾元？停車費一天上限多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "3元|三元",
+   "300"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "travel-expense-2026.pdf"
+  ],
+  "note": ""
+ },
+ {
+  "id": "G6",
+  "category": "一般查詢",
+  "question": "客服專線現在幾點到幾點？週六有開嗎？",
+  "expected_status": "grounded",
+  "must_include": [
+   "08:30",
+   "19:00",
+   "09:00",
+   "12:00"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-043.md"
+  ],
+  "note": "以 2026-10-01 最新延長公告為準"
+ },
+ {
+  "id": "X1",
+  "category": "跨文件",
+  "question": "YC-PE-140 停產後要改用哪個料號？換的時候要另外準備什麼配件？",
+  "expected_status": "grounded",
+  "must_include": [
+   "YC-PE-140B",
+   "YC-AC-012"
+  ],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "跨產品規格書與技術通報／會議紀錄",
+  "demo": true,
+  "demo_reason": "精確料號查詢＋停產替代與必備轉接線配件整合"
+ },
+ {
+  "id": "X2",
+  "category": "跨文件",
+  "question": "GW-310 用 MQTT TLS 每 72 小時斷線一次，要升級到哪一版韌體？可以降版嗎？",
+  "expected_status": "grounded",
+  "must_include": [
+   "3.2.1",
+   "不能|不可|不得|無法"
+  ],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "技術通報與韌體升級說明整合"
+ },
+ {
+  "id": "X3",
+  "category": "跨文件",
+  "question": "國內出差回來幾天內要完成報銷？審核過了財務部每個月幾號會撥款？",
+  "expected_status": "grounded",
+  "must_include": [
+   "30天|30日|三十天|三十日",
+   "10日|10號|十日|十號",
+   "25日|25號|二十五日|二十五號"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "expense-reimbursement.pdf"
+  ],
+  "note": "跨差旅費用辦法與費用報銷辦法"
+ },
+ {
+  "id": "X4",
+  "category": "跨文件",
+  "question": "客服課現在隸屬哪個部門？A 級客訴要在幾小時內回覆？",
+  "expected_status": "grounded",
+  "must_include": [
+   "品保部",
+   "4小時|四小時"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-024.md"
+  ],
+  "note": "組織異動公告與客訴分級時限整合"
+ },
+ {
+  "id": "V1",
+  "category": "公告修改",
+  "question": "一般員工的出差補助是多少？",
+  "expected_status": "version",
+  "must_include": [
+   "800",
+   "3,500|3500",
+   "2,800|2800"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-018.md"
+  ],
+  "note": "日支費 800 元、台北住宿 3,500（原 3,200）、其他縣市 2,800",
+  "demo": true,
+  "demo_reason": "口語提問一次查回日支費與最新修正後的住宿上限"
+ },
+ {
+  "id": "V2",
+  "category": "公告修改",
+  "question": "去台北出差，住宿每晚可以報多少？",
+  "expected_status": "version",
+  "must_include": [
+   "3,500|3500",
+   "3,200|3200"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-018.md",
+   "travel-expense-2026.pdf"
+  ],
+  "note": "原辦法 3,200，ANN-2026-015 已撤回，現行依 ANN-2026-018 為 3,500",
+  "demo": true,
+  "demo_reason": "歷經撤回與更正版公告的完整版本時間軸"
+ },
+ {
+  "id": "V3",
+  "category": "公告修改",
+  "question": "去台中出差住一晚 3,200 元，可以全額報銷嗎？",
+  "expected_status": "version",
+  "must_include": [
+   "不能|不可|不行|不得",
+   "2,800|2800"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-018.md"
+  ],
+  "note": "是非題直答：非台北市維持 2,800 元（排除已撤回的全國 3,500 公告）",
+  "demo": true,
+  "demo_reason": "是非題先答「不能」＋排除已撤回的全國 3,500 元公告"
+ },
+ {
+  "id": "V4",
+  "category": "公告修改",
+  "question": "現在單筆零用金最多可以申請多少元？原本上限是多少？",
+  "expected_status": "version",
+  "must_include": [
+   "5,000|5000",
+   "3,000|3000"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-025.md",
+   "expense-reimbursement.pdf"
+  ],
+  "note": "ANN-2026-025 修正費用報銷辦法第 8 條：3,000 → 5,000"
+ },
+ {
+  "id": "V5",
+  "category": "公告修改",
+  "question": "公司電腦申請開放 USB 儲存裝置，現在最長一次可以開幾天？原本是幾天？",
+  "expected_status": "version",
+  "must_include": [
+   "14日|14天|十四日|十四天",
+   "30日|30天|三十日|三十天"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-033.md",
+   "information-security.pdf"
+  ],
+  "note": "ANN-2026-033 修正資訊安全規範第 7 條：30 日 → 14 日"
+ },
+ {
+  "id": "V6",
+  "category": "版本更新",
+  "question": "2026 年 5 月出貨的資料閘道器 GW 系列保固是幾個月？",
+  "expected_status": "grounded",
+  "must_include": [
+   "18個月|十八個月"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "kb-warranty-policy.pdf"
+  ],
+  "note": "2025 版已廢止（12 個月），現行 2026 版 4/1 後出貨為 18 個月"
+ },
+ {
+  "id": "V7",
+  "category": "公告修改",
+  "question": "平日加班超過 2 小時，誤餐費現在是多少元？",
+  "expected_status": "grounded",
+  "must_include": [
+   "150"
+  ],
+  "must_not_include": [
+   "現在180",
+   "調整為180",
+   "現行180"
+  ],
+  "expected_sources": [
+   "ann-2026-031.md"
+  ],
+  "note": "120 調為 150；週會討論的 180 元提案未獲決議"
+ },
+ {
+  "id": "C1",
+  "category": "內容矛盾",
+  "question": "TH 系列感測器的標準交期與上游晶片交付週期現在是多少？",
+  "expected_status": "conflict",
+  "must_include": [
+   "8週|8周|八週|八周",
+   "24週|24周|二十四週|二十四周"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "tsb-2026-001.md",
+   "tsb-2026-012.md"
+  ],
+  "note": "兩份同日（2026-05-01）同名技術通報，無法判斷新舊應並列",
+  "demo": true,
+  "demo_reason": "同日同名文件無法分新舊時兩邊並列不替使用者選"
+ },
+ {
+  "id": "N1",
+  "category": "查無答案",
+  "question": "公司有提供員工宿舍嗎？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "384 份文件完全無員工宿舍規定",
+  "demo": true,
+  "demo_reason": "有出差住宿文件但無員工宿舍，不應張冠李戴"
+ },
+ {
+  "id": "N2",
+  "category": "查無答案",
+  "question": "員工子女教育補助每學期可以申請多少錢？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": ""
+ },
+ {
+  "id": "N3",
+  "category": "查無答案",
+  "question": "台北總部員工餐廳的午餐補助一餐多少元？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": ""
+ },
+ {
+  "id": "N4",
+  "category": "查無答案",
+  "question": "YC-VB-250 賣給歐洲客戶的歐元定價是多少？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "規格書僅有台幣單價，無歐元定價"
+ },
+ {
+  "id": "N5",
+  "category": "查無答案",
+  "question": "離職後競業禁止補償金是月薪的幾成？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": ""
+ },
+ {
+  "id": "M1",
+  "category": "多輪追問",
+  "question": "那其他縣市呢？",
+  "expected_status": "version",
+  "must_include": [
+   "2,800|2800"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-018.md"
+  ],
+  "note": "追問改寫",
+  "history": [
+   "去台北出差，住宿每晚可以報多少？"
+  ]
+ }
+]

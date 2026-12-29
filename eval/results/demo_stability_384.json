@@ -1,0 +1,940 @@
+{
+ "uptime_start": "20:10  up 3 days, 20:52, 2 users, load averages: 1.39 1.50 1.50",
+ "index_seconds": 166.3,
+ "questions": {
+  "V1": {
+   "question": "一般員工的出差補助是多少？",
+   "category": "公告修改",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 279,
+      "versions": 1566,
+      "conflict": 582,
+      "generation": 16358,
+      "verify": 1,
+      "total": 18789
+     },
+     "tokens": {
+      "input": 3771,
+      "output": 152
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+      "國外出差之日支費與住宿上限仍由總經理於核准出差申請時核定，均不變。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 56,
+      "versions": 1636,
+      "conflict": 581,
+      "generation": 5749,
+      "verify": 1,
+      "total": 8025
+     },
+     "tokens": {
+      "input": 3771,
+      "output": 152
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+      "國外出差之日支費與住宿上限仍由總經理於核准出差申請時核定，均不變。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 59,
+      "versions": 1652,
+      "conflict": 582,
+      "generation": 5710,
+      "verify": 1,
+      "total": 8006
+     },
+     "tokens": {
+      "input": 3771,
+      "output": 152
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+      "國外出差之日支費與住宿上限仍由總經理於核准出差申請時核定，均不變。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 60,
+      "versions": 1642,
+      "conflict": 589,
+      "generation": 5741,
+      "verify": 1,
+      "total": 8033
+     },
+     "tokens": {
+      "input": 3771,
+      "output": 152
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+      "國外出差之日支費與住宿上限仍由總經理於核准出差申請時核定，均不變。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 58,
+      "versions": 1625,
+      "conflict": 591,
+      "generation": 5722,
+      "verify": 1,
+      "total": 7997
+     },
+     "tokens": {
+      "input": 3771,
+      "output": 152
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，用以支應膳食及當地雜支；當日往返且出差時間未滿 4 小時者，減半發給 400 元。",
+      "國外出差之日支費與住宿上限仍由總經理於核准出差申請時核定，均不變。"
+     ]
+    }
+   ]
+  },
+  "V2": {
+   "question": "去台北出差，住宿每晚可以報多少？",
+   "category": "公告修改",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 59,
+      "versions": 1603,
+      "conflict": 345,
+      "generation": 17387,
+      "verify": 1,
+      "total": 19397
+     },
+     "tokens": {
+      "input": 4110,
+      "output": 164
+     },
+     "first_sentence": "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+     "sentences": [
+      "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+      "其他縣市住宿費上限維持每晚 2,800 元，不予調整。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 68,
+      "versions": 1603,
+      "conflict": 342,
+      "generation": 6153,
+      "verify": 1,
+      "total": 8168
+     },
+     "tokens": {
+      "input": 4110,
+      "output": 164
+     },
+     "first_sentence": "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+     "sentences": [
+      "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+      "其他縣市住宿費上限維持每晚 2,800 元，不予調整。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 58,
+      "versions": 1600,
+      "conflict": 336,
+      "generation": 6164,
+      "verify": 1,
+      "total": 8161
+     },
+     "tokens": {
+      "input": 4110,
+      "output": 164
+     },
+     "first_sentence": "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+     "sentences": [
+      "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+      "其他縣市住宿費上限維持每晚 2,800 元，不予調整。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 58,
+      "versions": 1596,
+      "conflict": 339,
+      "generation": 6146,
+      "verify": 1,
+      "total": 8141
+     },
+     "tokens": {
+      "input": 4110,
+      "output": 164
+     },
+     "first_sentence": "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+     "sentences": [
+      "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+      "其他縣市住宿費上限維持每晚 2,800 元，不予調整。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 58,
+      "versions": 1605,
+      "conflict": 339,
+      "generation": 6145,
+      "verify": 1,
+      "total": 8148
+     },
+     "tokens": {
+      "input": 4110,
+      "output": 164
+     },
+     "first_sentence": "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+     "sentences": [
+      "自 2026-06-01 起，出差開始日在 2026-06-01（含當日）以後者，台北市住宿費上限由每晚 3,200 元調整為 3,500 元。",
+      "其他縣市住宿費上限維持每晚 2,800 元，不予調整。"
+     ]
+    }
+   ]
+  },
+  "V3": {
+   "question": "去台中出差住一晚 3,200 元，可以全額報銷嗎？",
+   "category": "公告修改",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 66,
+      "versions": 0,
+      "conflict": 0,
+      "generation": 13479,
+      "verify": 2,
+      "total": 13548
+     },
+     "tokens": {
+      "input": 2779,
+      "output": 173
+     },
+     "first_sentence": "不能，台中非台北市，住宿上限為每晚 2,800 元。",
+     "sentences": [
+      "不能，台中非台北市，住宿上限為每晚 2,800 元。",
+      "根據最新規定，自 2026-06-01 起，除台北市外其他縣市的住宿上限仍為每晚 2,800 元。",
+      "台中屬於其他縣市，因此每晚 3,200 元的住宿費超過上限，無法全額報銷。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 57,
+      "versions": 0,
+      "conflict": 0,
+      "generation": 6769,
+      "verify": 2,
+      "total": 6829
+     },
+     "tokens": {
+      "input": 2779,
+      "output": 182
+     },
+     "first_sentence": "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+     "sentences": [
+      "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+      "根據最新規定，自 2026-06-01 起，除台北市外其他縣市的住宿上限仍為每晚 2,800 元。",
+      "台中屬於非台北市縣市，因此每晚 3,200 元的住宿費超過上限，無法全額報銷。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 61,
+      "versions": 0,
+      "conflict": 0,
+      "generation": 6755,
+      "verify": 2,
+      "total": 6820
+     },
+     "tokens": {
+      "input": 2779,
+      "output": 182
+     },
+     "first_sentence": "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+     "sentences": [
+      "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+      "根據最新規定，自 2026-06-01 起，除台北市外其他縣市的住宿上限仍為每晚 2,800 元。",
+      "台中屬於非台北市縣市，因此每晚 3,200 元的住宿費超過上限，無法全額報銷。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 62,
+      "versions": 0,
+      "conflict": 0,
+      "generation": 6725,
+      "verify": 2,
+      "total": 6790
+     },
+     "tokens": {
+      "input": 2779,
+      "output": 182
+     },
+     "first_sentence": "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+     "sentences": [
+      "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+      "根據最新規定，自 2026-06-01 起，除台北市外其他縣市的住宿上限仍為每晚 2,800 元。",
+      "台中屬於非台北市縣市，因此每晚 3,200 元的住宿費超過上限，無法全額報銷。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 62,
+      "versions": 0,
+      "conflict": 0,
+      "generation": 6724,
+      "verify": 2,
+      "total": 6789
+     },
+     "tokens": {
+      "input": 2779,
+      "output": 182
+     },
+     "first_sentence": "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+     "sentences": [
+      "不能，台中住宿上限為每晚 2,800 元，3,200 元已超標。",
+      "根據最新規定，自 2026-06-01 起，除台北市外其他縣市的住宿上限仍為每晚 2,800 元。",
+      "台中屬於非台北市縣市，因此每晚 3,200 元的住宿費超過上限，無法全額報銷。"
+     ]
+    }
+   ]
+  },
+  "C1": {
+   "question": "TH 系列感測器的標準交期與上游晶片交付週期現在是多少？",
+   "category": "內容矛盾",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "conflict",
+     "timing": {
+      "retrieval": 64,
+      "versions": 2425,
+      "conflict": 9200,
+      "total": 11688
+     },
+     "tokens": {
+      "input": 1123,
+      "output": 179
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "conflict",
+     "timing": {
+      "retrieval": 69,
+      "versions": 2587,
+      "conflict": 8026,
+      "total": 10681
+     },
+     "tokens": {
+      "input": 1123,
+      "output": 179
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "conflict",
+     "timing": {
+      "retrieval": 68,
+      "versions": 2424,
+      "conflict": 8006,
+      "total": 10498
+     },
+     "tokens": {
+      "input": 1123,
+      "output": 179
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "conflict",
+     "timing": {
+      "retrieval": 64,
+      "versions": 2409,
+      "conflict": 8048,
+      "total": 10521
+     },
+     "tokens": {
+      "input": 1123,
+      "output": 179
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "conflict",
+     "timing": {
+      "retrieval": 63,
+      "versions": 2466,
+      "conflict": 8019,
+      "total": 10548
+     },
+     "tokens": {
+      "input": 1123,
+      "output": 179
+     },
+     "first_sentence": "",
+     "sentences": []
+    }
+   ]
+  },
+  "N1": {
+   "question": "公司有提供員工宿舍嗎？",
+   "category": "查無答案",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "insufficient",
+     "timing": {
+      "retrieval": 61,
+      "versions": 1810,
+      "conflict": 1062,
+      "generation": 10384,
+      "verify": 3,
+      "total": 13320
+     },
+     "tokens": {
+      "input": 2329,
+      "output": 119
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "insufficient",
+     "timing": {
+      "retrieval": 54,
+      "versions": 1820,
+      "conflict": 1068,
+      "generation": 4503,
+      "verify": 2,
+      "total": 7447
+     },
+     "tokens": {
+      "input": 2329,
+      "output": 119
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "insufficient",
+     "timing": {
+      "retrieval": 47,
+      "versions": 1780,
+      "conflict": 1080,
+      "generation": 4477,
+      "verify": 3,
+      "total": 7387
+     },
+     "tokens": {
+      "input": 2329,
+      "output": 119
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "insufficient",
+     "timing": {
+      "retrieval": 61,
+      "versions": 1763,
+      "conflict": 1075,
+      "generation": 4478,
+      "verify": 2,
+      "total": 7380
+     },
+     "tokens": {
+      "input": 2329,
+      "output": 119
+     },
+     "first_sentence": "",
+     "sentences": []
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "insufficient",
+     "timing": {
+      "retrieval": 58,
+      "versions": 1772,
+      "conflict": 1078,
+      "generation": 4500,
+      "verify": 2,
+      "total": 7410
+     },
+     "tokens": {
+      "input": 2329,
+      "output": 119
+     },
+     "first_sentence": "",
+     "sentences": []
+    }
+   ]
+  },
+  "X1": {
+   "question": "YC-PE-140 停產後要改用哪個料號？換的時候要另外準備什麼配件？",
+   "category": "跨文件",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 203,
+      "versions": 0,
+      "conflict": 1164,
+      "generation": 13845,
+      "verify": 2,
+      "total": 15215
+     },
+     "tokens": {
+      "input": 2610,
+      "output": 176
+     },
+     "first_sentence": "停產後應改用替代料號 YC-PE-140B。",
+     "sentences": [
+      "停產後應改用替代料號 YC-PE-140B。",
+      "更換時需準備必要配件 YC-AC-012（M8 轉 M12 轉接線），因為替代料號的接頭從 M8 改為 M12。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 171,
+      "versions": 0,
+      "conflict": 1322,
+      "generation": 6882,
+      "verify": 2,
+      "total": 8378
+     },
+     "tokens": {
+      "input": 2610,
+      "output": 176
+     },
+     "first_sentence": "停產後應改用替代料號 YC-PE-140B。",
+     "sentences": [
+      "停產後應改用替代料號 YC-PE-140B。",
+      "更換時需準備必要配件 YC-AC-012（M8 轉 M12 轉接線），因為替代料號的接頭從 M8 改為 M12。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 211,
+      "versions": 0,
+      "conflict": 1268,
+      "generation": 6824,
+      "verify": 1,
+      "total": 8305
+     },
+     "tokens": {
+      "input": 2610,
+      "output": 176
+     },
+     "first_sentence": "停產後應改用替代料號 YC-PE-140B。",
+     "sentences": [
+      "停產後應改用替代料號 YC-PE-140B。",
+      "更換時需準備必要配件 YC-AC-012（M8 轉 M12 轉接線），因為替代料號的接頭從 M8 改為 M12。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 193,
+      "versions": 0,
+      "conflict": 1170,
+      "generation": 6878,
+      "verify": 2,
+      "total": 8244
+     },
+     "tokens": {
+      "input": 2610,
+      "output": 176
+     },
+     "first_sentence": "停產後應改用替代料號 YC-PE-140B。",
+     "sentences": [
+      "停產後應改用替代料號 YC-PE-140B。",
+      "更換時需準備必要配件 YC-AC-012（M8 轉 M12 轉接線），因為替代料號的接頭從 M8 改為 M12。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "grounded",
+     "timing": {
+      "retrieval": 203,
+      "versions": 0,
+      "conflict": 1183,
+      "generation": 6760,
+      "verify": 2,
+      "total": 8149
+     },
+     "tokens": {
+      "input": 2610,
+      "output": 176
+     },
+     "first_sentence": "停產後應改用替代料號 YC-PE-140B。",
+     "sentences": [
+      "停產後應改用替代料號 YC-PE-140B。",
+      "更換時需準備必要配件 YC-AC-012（M8 轉 M12 轉接線），因為替代料號的接頭從 M8 改為 M12。"
+     ]
+    }
+   ]
+  },
+  "LIVE_BEFORE": {
+   "question": "國內出差一天的日支費是多少？",
+   "category": "現場展示（匯入前）",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 59,
+      "versions": 1618,
+      "conflict": 737,
+      "generation": 15776,
+      "verify": 2,
+      "total": 18194
+     },
+     "tokens": {
+      "input": 3536,
+      "output": 138
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，三天即 2,400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，三天即 2,400 元。",
+      "自 2026-06-01 起，國內出差日支費維持每日 800 元不變。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 75,
+      "versions": 1640,
+      "conflict": 731,
+      "generation": 5298,
+      "verify": 1,
+      "total": 7746
+     },
+     "tokens": {
+      "input": 3536,
+      "output": 138
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，三天即 2,400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，三天即 2,400 元。",
+      "自 2026-06-01 起，國內出差日支費維持每日 800 元不變。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 65,
+      "versions": 1623,
+      "conflict": 742,
+      "generation": 5293,
+      "verify": 1,
+      "total": 7725
+     },
+     "tokens": {
+      "input": 3536,
+      "output": 138
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，三天即 2,400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，三天即 2,400 元。",
+      "自 2026-06-01 起，國內出差日支費維持每日 800 元不變。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 63,
+      "versions": 1637,
+      "conflict": 733,
+      "generation": 5248,
+      "verify": 1,
+      "total": 7683
+     },
+     "tokens": {
+      "input": 3536,
+      "output": 138
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，三天即 2,400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，三天即 2,400 元。",
+      "自 2026-06-01 起，國內出差日支費維持每日 800 元不變。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 62,
+      "versions": 1689,
+      "conflict": 736,
+      "generation": 5284,
+      "verify": 1,
+      "total": 7773
+     },
+     "tokens": {
+      "input": 3536,
+      "output": 138
+     },
+     "first_sentence": "國內出差日支費為每日 800 元，三天即 2,400 元。",
+     "sentences": [
+      "國內出差日支費為每日 800 元，三天即 2,400 元。",
+      "自 2026-06-01 起，國內出差日支費維持每日 800 元不變。"
+     ]
+    }
+   ]
+  },
+  "LIVE_AFTER": {
+   "question": "國內出差一天的日支費是多少？",
+   "category": "現場展示（匯入公告後）",
+   "runs": [
+    {
+     "run": 1,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 401,
+      "versions": 2723,
+      "conflict": 737,
+      "generation": 16064,
+      "verify": 4,
+      "total": 19930
+     },
+     "tokens": {
+      "input": 3400,
+      "output": 165
+     },
+     "first_sentence": "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+     "sentences": [
+      "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+      "當日往返且出差時間未滿 4 小時者，日支費減半發給，由 400 元調整為 500 元。"
+     ]
+    },
+    {
+     "run": 2,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 58,
+      "versions": 2826,
+      "conflict": 739,
+      "generation": 6315,
+      "verify": 4,
+      "total": 9943
+     },
+     "tokens": {
+      "input": 3400,
+      "output": 165
+     },
+     "first_sentence": "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+     "sentences": [
+      "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+      "當日往返且出差時間未滿 4 小時者，日支費減半發給，由 800 元調整為 500 元。"
+     ]
+    },
+    {
+     "run": 3,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 66,
+      "versions": 2780,
+      "conflict": 754,
+      "generation": 6205,
+      "verify": 3,
+      "total": 9809
+     },
+     "tokens": {
+      "input": 3400,
+      "output": 165
+     },
+     "first_sentence": "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+     "sentences": [
+      "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+      "當日往返且出差時間未滿 4 小時者，日支費減半發給，由 800 元調整為 500 元。"
+     ]
+    },
+    {
+     "run": 4,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 63,
+      "versions": 2779,
+      "conflict": 750,
+      "generation": 6210,
+      "verify": 2,
+      "total": 9804
+     },
+     "tokens": {
+      "input": 3400,
+      "output": 165
+     },
+     "first_sentence": "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+     "sentences": [
+      "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+      "當日往返且出差時間未滿 4 小時者，日支費減半發給，由 800 元調整為 500 元。"
+     ]
+    },
+    {
+     "run": 5,
+     "passed": true,
+     "reasons": [],
+     "status": "version",
+     "timing": {
+      "retrieval": 66,
+      "versions": 2819,
+      "conflict": 740,
+      "generation": 6206,
+      "verify": 4,
+      "total": 9836
+     },
+     "tokens": {
+      "input": 3400,
+      "output": 165
+     },
+     "first_sentence": "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+     "sentences": [
+      "自 2026-12-28 起，國內出差日支費由每日 800 元調整為每日 1,000 元。",
+      "當日往返且出差時間未滿 4 小時者，日支費減半發給，由 800 元調整為 500 元。"
+     ]
+    }
+   ]
+  }
+ },
+ "uptime_end": "20:16  up 3 days, 20:59, 2 users, load averages: 2.46 2.03 1.72"
+}

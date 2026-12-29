@@ -1,0 +1,298 @@
+[
+ {
+  "id": "Q01",
+  "category": "規章與公告更新",
+  "question": "下週去台北出差住兩晚，飯店一晚最多可以報多少？",
+  "expected_status": "version",
+  "must_include": [
+   "3,500|3500"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-018.md"
+  ],
+  "note": "改編自第三週 Q01：在 384 份岳澄知識庫中，《差旅費用辦法》（3,200 元）已由 ANN-2026-018 修正為每晚 3,500 元（並自動排除已撤回之 3,600 元公告）"
+ },
+ {
+  "id": "Q02",
+  "category": "規章制度（新舊版本）",
+  "question": "我不是主管，從土城去高雄出差可以搭高鐵嗎？",
+  "expected_status": "version|grounded",
+  "must_include": [
+   "可以|可搭|皆可",
+   "150公里|150 公里|一百五十公里"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "finance-faq.md|travel-expense-2026.pdf|ann-2026-003.md"
+  ],
+  "note": "現行單程 150 公里以上不分職級皆可搭高鐵標準車廂；舊版 2024 經理級限制已廢止"
+ },
+ {
+  "id": "Q03",
+  "category": "ERP 財務（雙層 Hybrid 摘要頁）",
+  "question": "2026 年 9 月研發部的差旅費是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "79,520|79520"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-expenses.md"
+  ],
+  "note": "由雙層 Hybrid 上層 ERP 費用月報與年度彙整頁（wiki-erp-expenses.md）提供精確月報數字"
+ },
+ {
+  "id": "Q04",
+  "category": "ERP 營收（雙層 Hybrid 摘要頁）",
+  "question": "2026 年第三季資料閘道器（GW）海外營收多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "362,280|362280"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-sales.md"
+  ],
+  "note": "由雙層 Hybrid 上層 ERP 營收年度與季度彙整頁（wiki-erp-sales.md）提供程式預先加總之季度海外營收"
+ },
+ {
+  "id": "Q05",
+  "category": "ERP 庫存（雙層 Hybrid 摘要頁）",
+  "question": "台中倉現在還有多少個 YC-TH-210？",
+  "expected_status": "grounded",
+  "must_include": [
+   "58"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-inventory.md"
+  ],
+  "note": "料號由 YH-TH-210 改為 YC-TH-210；由雙層 Hybrid 上層 ERP 庫存快照彙整頁（wiki-erp-inventory.md）提供 58 個"
+ },
+ {
+  "id": "Q06",
+  "category": "產品與保固",
+  "question": "YC-PS-330X 的保固是多久？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "36個月|三十六個月|3年|三年"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "kb-ps-explosion-proof.md|kb-warranty-policy.pdf|spec-yc-ps-330x.md"
+  ],
+  "note": "料號由 YH-PS-330X 改為 YC-PS-330X（防爆型保固 36 個月）"
+ },
+ {
+  "id": "Q07",
+  "category": "文件簽核流程（跨文件）",
+  "question": "研發部要買一台 50 萬元的伺服器，要經過哪些人簽核？",
+  "expected_status": "grounded",
+  "must_include": [
+   "資訊部經理|資訊部",
+   "部門主管|研發部協理",
+   "採購部經理",
+   "營運副總",
+   "財務部經理",
+   "總經理"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "procurement.md|purchase-approval.md|wiki-procurement-and-approval.md"
+  ],
+  "note": "跨《採購管理辦法》REG-007（資訊設備須先經資訊部經理會辦）與《採購簽核流程》APV-001（30 萬～100 萬六關簽核）"
+ },
+ {
+  "id": "Q08",
+  "category": "文件簽核流程（跨文件）",
+  "question": "我想請 5 天特休，要誰簽？最晚什麼時候要送？",
+  "expected_status": "grounded",
+  "must_include": [
+   "直屬主管",
+   "部門經理|部門主管",
+   "人資行政部經理|人資",
+   "17:30"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "leave-approval.md|leave.pdf"
+  ],
+  "note": "跨《請假簽核流程》APV-002（超過 3 天未滿 7 天簽核層級）與《請假辦法》REG-002（前一工作日 17:30 前於岳澄 e 簽提出）"
+ },
+ {
+  "id": "Q09",
+  "category": "設備報修流程（跨文件）",
+  "question": "產線燒錄站的電腦壞了，整條線停下來，要找誰？有電腦可以先借嗎？",
+  "expected_status": "grounded",
+  "must_include": [
+   "岳澄服務台|服務台",
+   "168",
+   "14天|14日|十四天|十四日"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "production-equipment-repair.md|it-equipment-repair.md|ann-2026-014.md"
+  ],
+  "note": "平台名稱為「岳澄服務台」；緊急件撥資訊部分機 168，可借備用筆電最長 14 天"
+ },
+ {
+  "id": "Q10",
+  "category": "內部常見問題（換句話說）",
+  "question": "辦公室地上一灘水，好像從冷氣那邊漏出來的，要找哪個單位？",
+  "expected_status": "grounded",
+  "must_include": [
+   "廠務課|廠務",
+   "205"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "admin-faq.md|facility-repair.md|delegation-and-extensions.md"
+  ],
+  "note": "口語換句話說查詢漏水緊急聯絡窗口（廠務課分機 205）"
+ },
+ {
+  "id": "Q11",
+  "category": "組織架構",
+  "question": "製造二課課長的上兩層主管是誰？",
+  "expected_status": "grounded",
+  "must_include": [
+   "營運副總經理|營運副總|蘇文彬"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "org-structure-overview.md"
+  ],
+  "note": "製造二課課長羅文欣 → 直屬主管生產部廠長劉建宏 → 上兩層為營運副總經理蘇文彬"
+ },
+ {
+  "id": "Q12",
+  "category": "組織架構",
+  "question": "倉儲課課長請假，要找誰代理？代理人的分機幾號？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "賴俊傑",
+   "202"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "delegation-and-extensions.md|wiki-contacts-and-extensions.md"
+  ],
+  "note": "倉儲課課長曾國華由生管課課長賴俊傑代理，分機 202"
+ },
+ {
+  "id": "Q13",
+  "category": "行事曆",
+  "question": "12 月有哪些全公司活動或重要日期？",
+  "expected_status": "grounded",
+  "must_include": [
+   "12-24|12月24日|12/24",
+   "12-25|12月25日|12/25"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "company-calendar-2026.md"
+  ],
+  "note": "至少包含 12-24 第四季盤點日與 12-25 行憲紀念日放假"
+ },
+ {
+  "id": "Q14",
+  "category": "行事曆",
+  "question": "下半年倉庫有哪幾天下午不出貨？",
+  "expected_status": "grounded",
+  "must_include": [
+   "09-24|9-24|9月24日|09/24",
+   "12-24|12月24日|12/24"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "company-calendar-2026.md|kb-shipping-delivery.md|admin-faq.md"
+  ],
+  "note": "第三季盤點日 09-24 與第四季盤點日 12-24 下午停止出貨"
+ },
+ {
+  "id": "Q15",
+  "category": "客服統計（雙層 Hybrid 摘要頁）",
+  "question": "2026 年到目前為止有幾件 A 級客訴？是哪些客戶？",
+  "expected_status": "grounded",
+  "must_include": [
+   "2件|兩件|二件",
+   "安途冷鏈"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-tickets.md"
+  ],
+  "note": "由雙層 Hybrid 上層客服客訴統計頁（wiki-erp-tickets.md）提供 2026 年 2 件 A 級客訴（皆為安途冷鏈：CS-2026-0035、CS-2026-0059）"
+ },
+ {
+  "id": "Q16",
+  "category": "客服故障排除",
+  "question": "冷凍庫裡的溫濕度計濕度一直顯示 100%，是壞掉了嗎？",
+  "expected_status": "grounded",
+  "must_include": [
+   "結露|凝露",
+   "YC-TH-220"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "kb-th-troubleshooting.md"
+  ],
+  "note": "料號由 YH-TH-220 改為 YC-TH-220（多半是結露而非故障，冷凍環境應改用冷凍型 YC-TH-220）"
+ },
+ {
+  "id": "Q17",
+  "category": "客服問題（新舊版本）",
+  "question": "閘道器的保固是多久？",
+  "expected_status": "version|grounded",
+  "must_include": [
+   "18個月|十八個月",
+   "12個月|十二個月|1年|一年"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "kb-warranty-policy.pdf|leg-2026-019.md"
+  ],
+  "note": "依出貨日區分：2026-04-01 起出貨為 18 個月，2026-03-31 前出貨為 12 個月（2025 舊版已廢止）"
+ },
+ {
+  "id": "Q18",
+  "category": "法務合約（跨文件）",
+  "question": "我們跟客戶收款是月結幾天？付錢給供應商也一樣嗎？",
+  "expected_status": "grounded",
+  "must_include": [
+   "60天|60日|六十天|六十日",
+   "90天|90日|九十天|九十日"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "sales-contract-template.md|contract-review-and-seal.md|purchase-contract-template.md|leg-2026-019.md"
+  ],
+  "note": "客戶標準銷售合約 LEG-001 為月結 60 天；供應商採購合約 LEG-003 為月結 90 天"
+ },
+ {
+  "id": "Q19",
+  "category": "法務合約計算",
+  "question": "客戶有 120 萬元貨款晚了 45 天才付，可以收多少違約金？請附上合約條文依據。",
+  "expected_status": "grounded",
+  "must_include": [
+   "27,000|27000|2萬7千|二萬七千",
+   "萬分之五|0.05%|0.0005"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "sales-contract-template.md|contract-review-and-seal.md|leg-2026-018.md"
+  ],
+  "note": "依標準銷售合約 LEG-001 第 5 條第 2 款，每逾一日按未付金額萬分之五加計：1,200,000 × 0.0005 × 45 = 27,000 元"
+ },
+ {
+  "id": "Q20",
+  "category": "查無答案",
+  "question": "公司有沒有員工持股信託？每個月可以提撥多少？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "知識庫無員工持股信託規定，應誠實拒答不編造金額"
+ }
+]

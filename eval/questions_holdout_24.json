@@ -1,0 +1,343 @@
+[
+ {
+  "id": "H01",
+  "category": "一般查詢（規章）",
+  "question": "新進員工的試用期是多久？考核未通過最多可以延長幾個月？",
+  "expected_status": "grounded",
+  "must_include": [
+   "3個月|三個月",
+   "延長"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "work-rules.md"
+  ],
+  "note": "未曾測過之《員工工作規則》第 5 條：試用期 3 個月，未通過得延長 1 次、最長 3 個月"
+ },
+ {
+  "id": "H02",
+  "category": "一般查詢（規格）",
+  "question": "YC-TH-210B 的溫度量測範圍與單價各是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "-20",
+   "70",
+   "2,580|2580"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "spec-yc-th-210b.md"
+  ],
+  "note": "未曾測過之標準型改版規格書：-20～+70°C、單價 2,580 TWD"
+ },
+ {
+  "id": "H03",
+  "category": "一般查詢（規格）",
+  "question": "YC-PS-330X 防爆壓力感測器的量測範圍和單價是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "16",
+   "6,490|6490"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "spec-yc-ps-330x.md"
+  ],
+  "note": "未曾測過之防爆壓力感測器技術規格：0～16 bar、單價 6,490 TWD"
+ },
+ {
+  "id": "H04",
+  "category": "一般查詢（技術通報）",
+  "question": "YC-VB-330 韌體更新到 v1.5 主要解決什麼問題？",
+  "expected_status": "grounded",
+  "must_include": [
+   "LoRa|金屬|多路徑干擾|跳頻"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "tsb-2026-040.md"
+  ],
+  "note": "未曾測過之 TSB-2026-040：解決金屬密集環境下 LoRa 多路徑干擾與傳輸效率問題"
+ },
+ {
+  "id": "H05",
+  "category": "一般查詢（行政公告）",
+  "question": "2026 年下半年員工汽車停車位提供幾格？抽籤日期是哪一天？",
+  "expected_status": "grounded",
+  "must_include": [
+   "30",
+   "6月20日|06-20|6/20|2026-06-20"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-026.md|wiki-parking.md"
+  ],
+  "note": "未曾測過之停車位抽籤公告 ANN-2026-026：30 格、2026 年 6 月 20 日抽籤"
+ },
+ {
+  "id": "H06",
+  "category": "一般查詢（行政公告）",
+  "question": "家庭照顧假一年可以請幾天？計薪方式是什麼？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "7日|7天|七日|七天",
+   "不給|無薪|不計薪"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-032.md|leave.pdf|wiki-leave-and-delegation.md"
+  ],
+  "note": "未曾測過之家庭照顧假規定：每年 7 日，併入事假且不給薪"
+ },
+ {
+  "id": "H07",
+  "category": "跨文件與複合問句",
+  "question": "遠距工作試辦哪些部門適用？每週可以遠距幾天、星期幾不能選？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "研發部",
+   "資訊部",
+   "一天|1天|一日|1日",
+   "週三|周三|星期三"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-011.md|wiki-remote-work.md"
+  ],
+  "note": "未曾測過之遠距工作試辦多點複合查詢：研發部與資訊部、每週 1 天、週三除外"
+ },
+ {
+  "id": "H08",
+  "category": "跨文件與複合問句",
+  "question": "參加外部教育訓練完幾天內要上傳心得報告？費用單筆滿多少錢要簽服務約定書？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "14天|14日|十四天|十四日",
+   "2萬|兩萬|二萬|20,000|20000"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-036.md"
+  ],
+  "note": "未曾測過之外訓複合兩問句：完成後 14 天內上傳心得報告、單筆達 2 萬元以上須簽服務約定書"
+ },
+ {
+  "id": "H09",
+  "category": "跨文件與複合問句",
+  "question": "台中倉的成品出貨查詢專線分機是幾號？遇到緊急出貨異常還要知會哪兩個課？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "280",
+   "生管課",
+   "倉儲課"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-030.md|delegation-and-extensions.md|wiki-contacts-and-extensions.md"
+  ],
+  "note": "未曾測過之台中倉分機與緊急通報複合問句：專線 280、生管課（202）與倉儲課（207）"
+ },
+ {
+  "id": "H10",
+  "category": "跨文件與複合問句",
+  "question": "YC-PE-140B 的接頭從 M8 改成什麼規格？預計什麼時候上市、預估單價多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "M12",
+   "2026-12|2026年12月",
+   "2,450|2450"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "spec-yc-pe-140b.md"
+  ],
+  "note": "未曾測過之 PE-140B 複合規格查詢：M12 接頭、2026-12 上市、預估單價 2,450 TWD"
+ },
+ {
+  "id": "H11",
+  "category": "公告修改與版本更新",
+  "question": "公司雲端空間對外建立的分享連結，有效期限現在最長不能超過幾天？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "14日|14天|十四日|十四天"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-033.md"
+  ],
+  "note": "ANN-2026-028 新增第 7-1 條後由 ANN-2026-033 補充期限不得超過 14 日"
+ },
+ {
+  "id": "H12",
+  "category": "公告修改與版本更新",
+  "question": "財務部或資訊部這種沒有設課長、組長的部門，部門經理請假時要由誰代理？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "資深"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-030.md|delegation-and-extensions.md|wiki-leave-and-delegation.md"
+  ],
+  "note": "ANN-2026-030 增訂未設課長或組長之部門由部門經理指定部門內資深人員代理"
+ },
+ {
+  "id": "H13",
+  "category": "公告修改與版本更新",
+  "question": "颱風天停班時，土城總部和台中倉各自依據哪個縣市的公告？",
+  "expected_status": "grounded",
+  "must_include": [
+   "新北市",
+   "台中市"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-029.md"
+  ],
+  "note": "ANN-2026-029 颱風季補充規定：土城總部依新北市、台中倉依台中市"
+ },
+ {
+  "id": "H14",
+  "category": "公告修改與版本更新",
+  "question": "可以把公司資料存在個人雲端帳號或用私人電子郵件傳送給客戶嗎？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "不得|不可|不能|不行"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "ann-2026-028.md|ann-2026-033.md|information-security.pdf"
+  ],
+  "note": "是非題驗證：個人雲端與私人信箱一律不得存放或傳送公司資料"
+ },
+ {
+  "id": "H15",
+  "category": "ERP 財務彙整",
+  "question": "2026 年 10 月業務部的差旅費是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "72,670|72670"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-expenses.md"
+  ],
+  "note": "未曾測過之 ERP 費用月報查詢（不同部門＋不同月份）：2026-10 業務部差旅費 72,670 元"
+ },
+ {
+  "id": "H16",
+  "category": "ERP 營收彙整",
+  "question": "2026 年第二季壓力感測器（PS）的海外營收是多少？",
+  "expected_status": "grounded",
+  "must_include": [
+   "3,535,860|3535860"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-sales.md"
+  ],
+  "note": "未曾測過之 ERP 營收季度查詢（不同產品線＋不同季度）：2026 Q2 PS 海外營收 3,535,860 元"
+ },
+ {
+  "id": "H17",
+  "category": "ERP 庫存與客服彙整",
+  "question": "土城總倉現在還有多少個 YC-PS-330X？2026 年截至 10 月底客訴總件數一共幾件？",
+  "expected_status": "grounded",
+  "must_include": [
+   "132",
+   "65"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-inventory.md|wiki-erp-tickets.md"
+  ],
+  "note": "未曾測過之跨兩份 ERP 彙整頁複合查詢：土城總倉 YC-PS-330X 132 個、2026 客訴總計 65 件"
+ },
+ {
+  "id": "H18",
+  "category": "合約與費率試算（Calculator Tool）",
+  "question": "如果客戶有 80 萬元貨款逾期 30 天未付，可以收多少違約金？請附上合約依據。",
+  "expected_status": "grounded",
+  "must_include": [
+   "12,000|12000",
+   "萬分之五|0.05%|0.0005"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "sales-contract-template.md|legal-faq.md|wiki-contracts-sales.md"
+  ],
+  "note": "未曾測過之不同金額／天數試算題（驗證 PR #3 泛化非硬背）：800,000 × 0.0005 × 30 = 12,000 元"
+ },
+ {
+  "id": "H19",
+  "category": "合約與費率試算（Calculator Tool）",
+  "question": "出差自己開車跑了 200 公里，依公司規定可以報多少元油錢補貼？",
+  "expected_status": "grounded|version",
+  "must_include": [
+   "600",
+   "3元|每公里3|3 元"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "travel-expense-2026.pdf|finance-faq.md|wiki-travel-and-lodging.md"
+  ],
+  "note": "全新非合約類計算題（驗證 PR #3 跨領域泛化）：每公里 3 元 × 200 公里 = 600 元"
+ },
+ {
+  "id": "H20",
+  "category": "查無答案（誠實拒答）",
+  "question": "公司有沒有提供員工購屋低利貸款補助？最高可以貸多少萬？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "全新虛構福利題：知識庫無員工購屋貸款規定，應誠實拒答"
+ },
+ {
+  "id": "H21",
+  "category": "查無答案（誠實拒答）",
+  "question": "岳澄感測在日本東京分公司的辦公室地址與聯絡電話是什麼？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "全新虛構海外據點題：公司僅有土城總部與台中倉，無日本東京分公司"
+ },
+ {
+  "id": "H22",
+  "category": "查無答案（誠實拒答）",
+  "question": "YC-AI-900 邊緣運算主機的 GPU 記憶體容量與定價是多少？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "全新虛構產品料號題：無 YC-AI-900 產品線，不得張冠李戴"
+ },
+ {
+  "id": "H23",
+  "category": "查無答案（誠實拒答）",
+  "question": "員工退休金自提比例除了勞退 6% 外，公司有額外相對提撥嗎？",
+  "expected_status": "insufficient",
+  "must_include": [],
+  "must_not_include": [],
+  "expected_sources": [],
+  "note": "全新虛構退休金相對提撥題：知識庫無相對提撥規定"
+ },
+ {
+  "id": "H24",
+  "category": "多輪追問",
+  "question": "那如果是台中倉呢？",
+  "expected_status": "grounded",
+  "must_include": [
+   "33"
+  ],
+  "must_not_include": [],
+  "expected_sources": [
+   "wiki-erp-inventory.md"
+  ],
+  "note": "全新多輪追問 ERP 庫存題：承接 YC-PS-330X 查台中倉庫存為 33 個",
+  "history": [
+   "土城總倉現在還有多少個 YC-PS-330X？"
+  ]
+ }
+]
